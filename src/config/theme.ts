@@ -55,6 +55,30 @@ export const THEMES: Record<ThemeName, Theme> = {
     accent: 0xffd84d,
     accentAlt: 0x48e5ff,
   },
+  ocean: {
+    style: 'ocean',
+    sky: 0x0b4c8c,
+    skyTop: 0x1ca3c7,
+    skyMid: 0x0d5896,
+    skyHorizon: 0x062954,
+    hillFar: 0x0b3b6e,
+    hillNear: 0x105b73,
+    cloud: 0x8beeff,
+    accent: 0x4ef2d2,
+    accentAlt: 0xff6b8b,
+  },
+  gtasunset: {
+    style: 'gtasunset',
+    sky: 0xc93878,
+    skyTop: 0x381259,
+    skyMid: 0xc93878,
+    skyHorizon: 0xff914d,
+    hillFar: 0x2b144a,
+    hillNear: 0x1b0d33,
+    cloud: 0xffb385,
+    accent: 0xffd84d,
+    accentAlt: 0xff4d94,
+  },
 };
 
 export function resolveTheme(name?: string): Theme {

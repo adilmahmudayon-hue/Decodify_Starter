@@ -3,6 +3,10 @@ import { Coin } from '@/entities/Coin';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
+import { GangBoss } from '@/entities/enemies/Boss';
+import { GuardHound } from '@/entities/enemies/Hound';
+import { ReefShark } from '@/entities/enemies/Shark';
+import { BlasterTrooper } from '@/entities/enemies/Trooper';
 import { Walker } from '@/entities/enemies/Walker';
 
 /**
@@ -46,6 +50,11 @@ registerEntity('npc.keeper', (scene, spec) => {
 });
 
 /* ------------------------------------------------- PARTICIPANT ZONE ___ */
+
+registerEntity('enemy.trooper', (scene, spec) => new BlasterTrooper(scene, spec.x, spec.y));
+registerEntity('enemy.shark', (scene, spec) => new ReefShark(scene, spec.x, spec.y));
+registerEntity('enemy.hound', (scene, spec) => new GuardHound(scene, spec.x, spec.y));
+registerEntity('enemy.boss', (scene, spec) => new GangBoss(scene, spec.x, spec.y));
 
 // TODO(workshop): register your NPC here (challenge 1).
 // TODO(workshop): register your enemy here (challenge 2).

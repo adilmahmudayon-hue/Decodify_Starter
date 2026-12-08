@@ -186,22 +186,22 @@
       "y": 14
     },
     {
-      "type": "enemy.walker",
+      "type": "enemy.trooper",
       "x": 14,
       "y": 14
     },
     {
-      "type": "enemy.walker",
+      "type": "enemy.trooper",
       "x": 32,
       "y": 14
     },
     {
-      "type": "enemy.walker",
+      "type": "enemy.trooper",
       "x": 38,
       "y": 14
     },
     {
-      "type": "enemy.walker",
+      "type": "enemy.trooper",
       "x": 60,
       "y": 14
     },

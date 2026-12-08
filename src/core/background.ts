@@ -15,6 +15,14 @@ export function createBackground(scene: Phaser.Scene, theme: Theme, widthPx: num
     createPixelStreetBackground(scene, theme, widthPx);
     return;
   }
+  if (theme.style === 'ocean') {
+    createOceanBackground(scene, theme, widthPx);
+    return;
+  }
+  if (theme.style === 'gtasunset') {
+    createGtaSunsetBackground(scene, theme, widthPx);
+    return;
+  }
 
   createClassicBackground(scene, theme, widthPx);
 }
@@ -597,4 +605,344 @@ function drawPixelBush(
   g.fillStyle(leafLight, 1);
   g.fillRect(left + 10, top + 2, 10, 4);
   g.fillRect(left + Math.round(w / 2), top + 4, 8, 4);
+}
+
+/* ------------------------------------------------------------ ocean theme */
+
+function createOceanBackground(scene: Phaser.Scene, theme: Theme, widthPx: number): void {
+  const viewW = Math.max(scene.scale.width || GAME.WIDTH, GAME.WIDTH);
+  const viewH = Math.max(scene.scale.height || GAME.HEIGHT, GAME.HEIGHT);
+  const topCol = theme.skyTop ?? 0x1ca3c7;
+  const midCol = theme.skyMid ?? 0x0d5896;
+  const botCol = theme.skyHorizon ?? 0x062954;
+
+  // 1. Deep ocean stepped gradient + surface wave shimmer + angled sunbeams
+  const bg = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH.background);
+  const bandH = 12;
+  const bands = Math.ceil(viewH / bandH);
+  for (let i = 0; i < bands; i++) {
+    const t = i / Math.max(1, bands - 1);
+    const col =
+      t < 0.45
+        ? lerpColor(topCol, midCol, t / 0.45)
+        : lerpColor(midCol, botCol, (t - 0.45) / 0.55);
+    bg.fillStyle(col, 1);
+    bg.fillRect(0, i * bandH, viewW + 32, bandH);
+  }
+
+  // Translucent angled sunbeams piercing down from the surface
+  const beamOrigins = [110, 310, 560, 790, 1040];
+  for (let i = 0; i < beamOrigins.length; i++) {
+    const bx = beamOrigins[i];
+    if (bx > viewW + 120) break;
+    const bw = 42 + (i % 2) * 24;
+    bg.fillStyle(0x9cf7ff, 0.09);
+    bg.fillTriangle(bx, 0, bx + bw, 0, bx + bw + 90, viewH);
+    bg.fillTriangle(bx, 0, bx + bw + 90, viewH, bx + 45, viewH);
+    bg.fillStyle(0xd6ffff, 0.07);
+    bg.fillTriangle(bx + 8, 0, bx + bw - 8, 0, bx + bw + 55, viewH * 0.72);
+  }
+
+  // Gentle surface wave crests along top edge
+  bg.fillStyle(0x8beeff, 0.28);
+  for (let wx = 0; wx < viewW + 48; wx += 48) {
+    bg.fillRect(wx, 6, 28, 4);
+    bg.fillRect(wx + 24, 12, 20, 4);
+  }
+
+  // 2. Drifting pixel bubbles & wave specks (TileSprite rising gently)
+  const bubbleKey = 'bg-ocean-bubbles';
+  ensureOceanBubbleTexture(scene, bubbleKey);
+  const bubbles = scene.add
+    .tileSprite(0, 0, viewW + 32, viewH + 32, bubbleKey)
+    .setOrigin(0, 0)
+    .setScrollFactor(0)
+    .setDepth(DEPTH.background + 10);
+
+  let driftY = 0;
+  let driftX = 0;
+  const onUpdate = (_time: number, delta: number) => {
+    driftY += (delta / 1000) * 14;
+    driftX += (delta / 1000) * 4;
+    bubbles.tilePositionY = driftY;
+    bubbles.tilePositionX = scene.cameras.main.scrollX * 0.1 + Math.sin(driftX * 0.5) * 8;
+  };
+  scene.events.on('update', onUpdate);
+  scene.events.once('shutdown', () => scene.events.off('update', onUpdate));
+
+  // 3. Far coral & sunken ruin column silhouettes (parallax 0.24)
+  const farW = Math.max(viewW + 320, widthPx * 0.24 + viewW + 320);
+  const ruins = scene.add.graphics().setScrollFactor(0.24).setDepth(DEPTH.hills);
+  const rand = seededRandom(77);
+  ruins.fillStyle(0x083461, 0.9);
+  for (let x = 20; x < farW; x += 220) {
+    const colH = 110 + Math.floor(rand() * 5) * 22;
+    const baseY = viewH - 20;
+    // Sunken stone pillar + broken arch lintel
+    ruins.fillRect(x, baseY - colH, 24, colH + 30);
+    ruins.fillRect(x - 6, baseY - colH - 8, 36, 10);
+    ruins.fillRect(x + 76, baseY - colH + 18, 24, colH + 12);
+    if (rand() > 0.35) {
+      ruins.fillRect(x - 4, baseY - colH - 16, 108, 12);
+    }
+    // Distant rock mound
+    ruins.fillStyle(0x0b4375, 0.85);
+    ruins.fillRect(x + 120, baseY - 64, 84, 84);
+    ruins.fillRect(x + 136, baseY - 84, 52, 24);
+    ruins.fillStyle(0x083461, 0.9);
+  }
+
+  // 4. Near coral silhouettes & kelp fronds (parallax 0.42)
+  const nearW = Math.max(viewW + 360, widthPx * 0.42 + viewW + 360);
+  const coral = scene.add.graphics().setScrollFactor(0.42).setDepth(DEPTH.hills + 5);
+  const baseY = viewH - 34;
+  coral.fillStyle(0x0c4b66, 0.95);
+  coral.fillRect(0, baseY, nearW, 44);
+
+  for (let x = 30; x < nearW; x += 150) {
+    const isCoral = (x / 150) % 2 === 0;
+    if (isCoral) {
+      // Branching pixel coral silhouette
+      coral.fillStyle(0x166d82, 0.92);
+      coral.fillRect(x + 12, baseY - 46, 10, 48);
+      coral.fillRect(x, baseY - 36, 14, 10);
+      coral.fillRect(x, baseY - 52, 8, 18);
+      coral.fillRect(x + 20, baseY - 30, 14, 10);
+      coral.fillRect(x + 28, baseY - 48, 8, 20);
+      coral.fillStyle(0x3ad1c7, 0.45);
+      coral.fillRect(x, baseY - 52, 8, 4);
+      coral.fillRect(x + 12, baseY - 46, 10, 4);
+      coral.fillRect(x + 28, baseY - 48, 8, 4);
+    } else {
+      // Tall swaying kelp silhouettes
+      coral.fillStyle(0x0f5e6e, 0.9);
+      for (let seg = 0; seg < 6; seg++) {
+        const sx = x + 16 + (seg % 2 === 0 ? 0 : 6);
+        coral.fillRect(sx, baseY - (seg + 1) * 14, 8, 14);
+      }
+      coral.fillStyle(0x1b7d85, 0.85);
+      for (let seg = 0; seg < 4; seg++) {
+        const sx = x + 36 + (seg % 2 === 0 ? 4 : 0);
+        coral.fillRect(sx, baseY - (seg + 1) * 12, 8, 12);
+      }
+    }
+  }
+}
+
+function ensureOceanBubbleTexture(scene: Phaser.Scene, key: string): void {
+  if (scene.textures.exists(key)) return;
+  const w = 320;
+  const h = 320;
+  const tex = scene.textures.createCanvas(key, w, h);
+  if (!tex) return;
+  const ctx = tex.getContext();
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, w, h);
+
+  const rand = seededRandom(303);
+  for (let i = 0; i < 22; i++) {
+    const bx = Math.floor(rand() * (w - 16));
+    const by = Math.floor(rand() * (h - 16));
+    const sz = rand() > 0.6 ? 8 : 4;
+    ctx.fillStyle = 'rgba(156, 247, 255, 0.25)';
+    ctx.fillRect(bx, by, sz, sz);
+    ctx.fillStyle = 'rgba(230, 253, 255, 0.65)';
+    ctx.fillRect(bx + 1, by + 1, Math.max(2, sz / 2 - 1), Math.max(2, sz / 2 - 1));
+  }
+  tex.refresh();
+}
+
+/* -------------------------------------------------------- gtasunset theme */
+
+function createGtaSunsetBackground(scene: Phaser.Scene, theme: Theme, widthPx: number): void {
+  const viewW = Math.max(scene.scale.width || GAME.WIDTH, GAME.WIDTH);
+  const viewH = Math.max(scene.scale.height || GAME.HEIGHT, GAME.HEIGHT);
+  const skyTop = theme.skyTop ?? 0x381259;
+  const skyMid = theme.skyMid ?? 0xc93878;
+  const skyHorizon = theme.skyHorizon ?? 0xff914d;
+
+  // 1. Synthwave magenta-to-orange sunset sky gradient + striped golden sun
+  const sky = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH.background);
+  const bandH = 10;
+  const bands = Math.ceil(viewH / bandH);
+  for (let i = 0; i < bands; i++) {
+    const t = i / Math.max(1, bands - 1);
+    const col =
+      t < 0.52
+        ? lerpColor(skyTop, skyMid, t / 0.52)
+        : lerpColor(skyMid, skyHorizon, (t - 0.52) / 0.48);
+    sky.fillStyle(col, 1);
+    sky.fillRect(0, i * bandH, viewW + 32, bandH);
+  }
+
+  // Retro synthwave striped golden sun (NO text, NO logos)
+  const sunCx = Math.round(viewW * 0.52);
+  const sunCy = Math.round(viewH * 0.54);
+  const sunR = 116;
+  for (let dy = -sunR; dy <= sunR; dy += 4) {
+    const y = sunCy + dy;
+    // Classic synthwave horizontal slices on lower half of sun
+    if (dy > 16 && dy % 16 >= 10) continue;
+    const halfW = Math.floor(Math.sqrt(Math.max(0, sunR * sunR - dy * dy)));
+    const t = (dy + sunR) / (2 * sunR);
+    const col = lerpColor(0xfff07a, 0xff5978, t);
+    sky.fillStyle(col, 0.96);
+    sky.fillRect(sunCx - halfW, y, halfW * 2, 4);
+  }
+
+  // 2. Animated silhouette helicopter cruising slowly across the upper sky
+  const heli = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH.background + 12);
+  drawSilhouetteHelicopter(heli);
+  let heliX = viewW * 0.72;
+  const heliY = Math.round(viewH * 0.2);
+  heli.setPosition(heliX, heliY);
+
+  let heliTime = 0;
+  const onUpdate = (_time: number, delta: number) => {
+    heliTime += delta / 1000;
+    heliX -= (delta / 1000) * 18;
+    if (heliX < -120) heliX = viewW + 100;
+    heli.setPosition(heliX, heliY + Math.sin(heliTime * 2.4) * 5);
+  };
+  scene.events.on('update', onUpdate);
+  scene.events.once('shutdown', () => scene.events.off('update', onUpdate));
+
+  // 3. Dark purple/indigo city skyline silhouettes (parallax 0.22)
+  const cityW = Math.max(viewW + 320, widthPx * 0.22 + viewW + 320);
+  const city = scene.add.graphics().setScrollFactor(0.22).setDepth(DEPTH.hills);
+  const rand = seededRandom(88);
+  const baseY = viewH - 36;
+  let cx = -16;
+  while (cx < cityW) {
+    const bw = 44 + Math.floor(rand() * 4) * 16;
+    const bh = 90 + Math.floor(rand() * 8) * 18;
+    const topY = baseY - bh;
+    city.fillStyle(0x231040, 0.96);
+    city.fillRect(cx, topY, bw, bh + 44);
+    city.fillStyle(0x4b1d6e, 0.7);
+    city.fillRect(cx, topY, bw, 4);
+    // Warm neon window specks
+    const cols = Math.floor((bw - 12) / 10);
+    const rows = Math.floor((bh - 20) / 14);
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const roll = rand();
+        if (roll < 0.55) continue;
+        city.fillStyle(roll > 0.8 ? 0xff66a3 : 0xffd84d, 0.75);
+        city.fillRect(cx + 6 + c * 10, topY + 12 + r * 14, 4, 6);
+      }
+    }
+    cx += bw + 6 + Math.floor(rand() * 2) * 8;
+  }
+
+  // 4. Boulevard horizon: palm tree silhouettes + retro sports car (parallax 0.42)
+  const streetW = Math.max(viewW + 360, widthPx * 0.42 + viewW + 360);
+  const street = scene.add.graphics().setScrollFactor(0.42).setDepth(DEPTH.hills + 5);
+  const curbY = viewH - 46;
+  street.fillStyle(0x180a2e, 1);
+  street.fillRect(0, curbY, streetW, 56);
+  street.fillStyle(0xff4d94, 0.75);
+  street.fillRect(0, curbY, streetW, 3);
+
+  const blockSpan = 560;
+  for (let bx = 0; bx < streetW + 200; bx += blockSpan) {
+    drawPalmTree(street, bx + 78, curbY, 1.05, 1);
+    drawPalmTree(street, bx + 158, curbY, 0.82, -1);
+    drawRetroSportsCar(street, bx + 260, curbY);
+    drawPalmTree(street, bx + 446, curbY, 0.96, 1);
+  }
+}
+
+function drawSilhouetteHelicopter(g: Phaser.GameObjects.Graphics): void {
+  const dark = 0x1a0b33;
+  g.fillStyle(dark, 0.92);
+  // Top rotor mast & wide blades
+  g.fillRect(-34, -14, 68, 3);
+  g.fillRect(-2, -12, 4, 6);
+  // Fuselage cabin
+  g.fillRect(-16, -6, 30, 12);
+  g.fillRect(-20, -2, 6, 8);
+  // Tail boom & tail rotor
+  g.fillRect(14, -3, 24, 5);
+  g.fillRect(34, -10, 4, 12);
+  // Skids
+  g.fillRect(-14, 8, 26, 2);
+  g.fillRect(-10, 6, 3, 2);
+  g.fillRect(6, 6, 3, 2);
+  // Subtle cockpit sunset glint & blinking red beacon
+  g.fillStyle(0xffa65c, 0.75);
+  g.fillRect(-15, -4, 9, 5);
+  g.fillStyle(0xff4d79, 0.95);
+  g.fillRect(35, -11, 3, 3);
+}
+
+function drawPalmTree(
+  g: Phaser.GameObjects.Graphics,
+  baseX: number,
+  groundY: number,
+  scale: number,
+  lean: number,
+): void {
+  const s = (n: number) => Math.round(n * scale);
+  const dark = 0x16092b;
+  g.fillStyle(dark, 0.96);
+
+  // Curved stepped pixel trunk
+  const steps = 9;
+  let topX = baseX;
+  let topY = groundY;
+  for (let i = 0; i < steps; i++) {
+    const segX = baseX + Math.round(lean * i * i * 0.35 * scale);
+    const segY = groundY - (i + 1) * s(12);
+    g.fillRect(segX - s(4), segY, s(8), s(13));
+    topX = segX;
+    topY = segY;
+  }
+
+  // Sweeping palm fronds
+  const fronds: Array<[number, number, number, number]> = [
+    [-46, -4, 46, 7],
+    [-38, -14, 38, 6],
+    [-28, 4, 28, 6],
+    [0, -14, 38, 6],
+    [0, -4, 48, 7],
+    [4, 4, 32, 6],
+  ];
+  for (const [fx, fy, fw, fh] of fronds) {
+    g.fillRect(topX + s(fx), topY + s(fy), s(fw), s(fh));
+    // Drooping tips
+    const tipX = fx < 0 ? topX + s(fx) : topX + s(fx + fw - 8);
+    g.fillRect(tipX, topY + s(fy + fh), s(8), s(7));
+  }
+}
+
+function drawRetroSportsCar(g: Phaser.GameObjects.Graphics, x: number, curbY: number): void {
+  const dark = 0x140826;
+  const trim = 0x3b1766;
+  const y = curbY - 26;
+
+  // Low wedge sports car silhouette
+  g.fillStyle(dark, 1);
+  g.fillRect(x, y + 10, 96, 12);
+  g.fillRect(x + 18, y + 2, 46, 10);
+  // Rear spoiler
+  g.fillRect(x + 2, y + 4, 10, 4);
+  g.fillRect(x + 4, y + 8, 4, 4);
+  // Subtle magenta roof highlight
+  g.fillStyle(trim, 0.9);
+  g.fillRect(x + 22, y + 3, 38, 3);
+  // Wheels
+  g.fillStyle(0x0c051a, 1);
+  g.fillRect(x + 14, y + 17, 16, 10);
+  g.fillRect(x + 66, y + 17, 16, 10);
+  g.fillStyle(0x9b7be8, 0.8);
+  g.fillRect(x + 18, y + 20, 8, 4);
+  g.fillRect(x + 70, y + 20, 8, 4);
+  // Glowing neon taillight (left) & headlight (right)
+  g.fillStyle(0xff3877, 1);
+  g.fillRect(x, y + 12, 6, 4);
+  g.fillStyle(0xffdf6b, 1);
+  g.fillRect(x + 90, y + 12, 6, 4);
+  g.fillStyle(0xffdf6b, 0.22);
+  g.fillTriangle(x + 96, y + 12, x + 150, y + 4, x + 150, y + 24);
 }

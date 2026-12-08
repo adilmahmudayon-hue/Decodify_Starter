@@ -211,11 +211,16 @@ export class GameScene extends Phaser.Scene {
     const stomping = player.body.velocity.y > 40 && player.body.bottom <= enemy.body.top + 18;
 
     if (stomping) {
-      enemy.kill();
       player.bounce();
-      gameState.addScore(enemy.points);
-      this.burst(enemy.x, enemy.y, 0x9a6cff, 8);
-      this.cameras.main.shake(70, 0.0035);
+      const defeated = enemy.onStomp(player.x, this.time.now);
+      if (defeated) {
+        gameState.addScore(enemy.points);
+        this.burst(enemy.x, enemy.y, 0x9a6cff, 8);
+        this.cameras.main.shake(70, 0.0035);
+      } else {
+        this.burst(enemy.x, enemy.y - 12, 0xff5c5c, 6);
+        this.cameras.main.shake(95, 0.005);
+      }
       return;
     }
 

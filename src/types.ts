@@ -49,7 +49,14 @@ export interface LevelDef {
   hint?: string;
 }
 
-export type ThemeName = 'meadow' | 'cave' | 'dusk' | 'pixelstreet' | 'pixelnight';
+export type ThemeName =
+  | 'meadow'
+  | 'cave'
+  | 'dusk'
+  | 'pixelstreet'
+  | 'pixelnight'
+  | 'ocean'
+  | 'gtasunset';
 
 /** Theme colours + optional layered pixel-art backdrop palette. */
 export interface Theme {
@@ -58,7 +65,7 @@ export interface Theme {
   hillNear: number;
   cloud: number;
   accent: number;
-  style?: 'classic' | 'pixelstreet' | 'pixelnight';
+  style?: 'classic' | 'pixelstreet' | 'pixelnight' | 'ocean' | 'gtasunset';
   skyTop?: number;
   skyMid?: number;
   skyHorizon?: number;
@@ -81,6 +88,7 @@ export interface GameEvents {
   };
   'level:complete': { levelId: string; coins: number; score: number; lives: number };
   'game:over': { levelId: string; coins: number; score: number };
+  'boss:defeated': { points: number; x: number; y: number };
   toast: { text: string };
   'tuning:changed': { key: string; value: number };
 }

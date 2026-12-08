@@ -144,10 +144,12 @@ export class LevelSelectScene extends Phaser.Scene {
   ): void {
     const unlocked = save.isUnlocked(level.id);
     const levelTheme = resolveTheme(level.theme);
-    const width = 248;
+    const viewW = this.scale.width || GAME.WIDTH;
+    const count = Math.max(1, world.levels.length);
+    const gap = count >= 4 ? 18 : 30;
+    const width = Math.min(248, Math.floor((viewW - 64 - (count - 1) * gap) / count));
     const height = 178;
-    const gap = 30;
-    const total = world.levels.length * width + (world.levels.length - 1) * gap;
+    const total = count * width + (count - 1) * gap;
     const x = centerX - total / 2 + width / 2 + localIndex * (width + gap);
 
     // Drop shadow

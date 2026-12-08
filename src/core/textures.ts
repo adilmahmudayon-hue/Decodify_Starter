@@ -16,6 +16,10 @@ import { seededRandom } from '@/utils/math';
 export const TEX = {
   hero: 'hero',
   walker: 'walker',
+  trooper: 'trooper',
+  shark: 'shark',
+  hound: 'hound',
+  boss: 'boss',
   npc: 'npc',
   coin: 'coin',
   goal: 'goal',
@@ -465,6 +469,249 @@ function drawWalker(ctx: Ctx): void {
   frame(32, 2, -1);
 }
 
+function drawTrooper(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 32, 32);
+  const ink = '#18122b';
+  const armor = '#f4f8ff';
+  const armorShade = '#c1cde3';
+  const darkSuit = '#25293d';
+  const visor = '#151829';
+
+  // Helmet (white/light armor with 1px dark outline)
+  ctx.fillStyle = ink;
+  ctx.fillRect(8, 3, 16, 12);
+  ctx.fillRect(7, 5, 18, 9);
+  ctx.fillStyle = armor;
+  ctx.fillRect(9, 4, 14, 10);
+  ctx.fillRect(8, 6, 16, 7);
+  ctx.fillStyle = armorShade;
+  ctx.fillRect(9, 12, 14, 2);
+
+  // Dark T-style visor
+  ctx.fillStyle = visor;
+  ctx.fillRect(8, 7, 15, 4);
+  ctx.fillRect(13, 10, 4, 3);
+  ctx.fillStyle = '#5ee6ff';
+  ctx.fillRect(9, 8, 4, 1);
+
+  // Armored torso + dark utility belt
+  ctx.fillStyle = ink;
+  ctx.fillRect(8, 15, 16, 11);
+  ctx.fillStyle = armor;
+  ctx.fillRect(9, 16, 14, 9);
+  ctx.fillStyle = armorShade;
+  ctx.fillRect(19, 16, 4, 9);
+  ctx.fillStyle = darkSuit;
+  ctx.fillRect(9, 21, 14, 3);
+  ctx.fillStyle = armor;
+  ctx.fillRect(14, 21, 4, 3);
+
+  // Blaster rifle held forward (left-facing default)
+  ctx.fillStyle = ink;
+  ctx.fillRect(2, 18, 10, 4);
+  ctx.fillStyle = darkSuit;
+  ctx.fillRect(3, 19, 8, 2);
+  ctx.fillStyle = '#ff6b4a';
+  ctx.fillRect(2, 19, 2, 2);
+
+  // Armored boots
+  ctx.fillStyle = ink;
+  ctx.fillRect(8, 25, 6, 6);
+  ctx.fillRect(18, 25, 6, 6);
+  ctx.fillStyle = armor;
+  ctx.fillRect(9, 26, 4, 4);
+  ctx.fillRect(19, 26, 4, 4);
+  ctx.fillStyle = darkSuit;
+  ctx.fillRect(9, 29, 4, 1);
+  ctx.fillRect(19, 29, 4, 1);
+}
+
+function drawShark(ctx: Ctx): void {
+  // 40x24 sleek slate-blue reef shark facing left by default
+  ctx.clearRect(0, 0, 40, 24);
+  const ink = '#141a2e';
+  const slate = '#4b6e94';
+  const slateLight = '#7ca2c9';
+  const belly = '#dceaf7';
+  const finDark = '#324d6e';
+
+  // Dorsal fin
+  ctx.fillStyle = ink;
+  ctx.fillRect(15, 1, 8, 7);
+  ctx.fillStyle = finDark;
+  ctx.fillRect(16, 2, 5, 6);
+  ctx.fillStyle = slateLight;
+  ctx.fillRect(16, 2, 2, 4);
+
+  // Forked tail fin (right side)
+  ctx.fillStyle = ink;
+  ctx.fillRect(31, 4, 8, 16);
+  ctx.fillStyle = finDark;
+  ctx.fillRect(32, 5, 6, 5);
+  ctx.fillRect(32, 14, 6, 5);
+  ctx.fillRect(30, 9, 5, 6);
+
+  // Main streamlined body with 1px outline
+  ctx.fillStyle = ink;
+  ctx.fillRect(5, 7, 27, 12);
+  ctx.fillRect(2, 10, 6, 7);
+  ctx.fillStyle = slate;
+  ctx.fillRect(6, 8, 25, 10);
+  ctx.fillRect(3, 11, 5, 5);
+
+  // Top sheen & pale belly
+  ctx.fillStyle = slateLight;
+  ctx.fillRect(8, 8, 19, 3);
+  ctx.fillStyle = belly;
+  ctx.fillRect(6, 15, 21, 3);
+  ctx.fillRect(4, 14, 4, 2);
+
+  // Pectoral fin
+  ctx.fillStyle = ink;
+  ctx.fillRect(14, 17, 7, 5);
+  ctx.fillStyle = finDark;
+  ctx.fillRect(15, 17, 5, 4);
+
+  // Eye, jaw teeth, and gill slits
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(8, 10, 3, 3);
+  ctx.fillStyle = ink;
+  ctx.fillRect(8, 11, 2, 2);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(4, 15, 1, 1);
+  ctx.fillRect(6, 15, 1, 1);
+  ctx.fillRect(8, 15, 1, 1);
+  ctx.fillStyle = finDark;
+  ctx.fillRect(14, 11, 1, 4);
+  ctx.fillRect(16, 11, 1, 4);
+}
+
+function drawHound(ctx: Ctx): void {
+  // 36x26 sleek black guard dog facing left by default
+  ctx.clearRect(0, 0, 36, 26);
+  const ink = '#0d0b1a';
+  const coat = '#242138';
+  const highlight = '#464166';
+  const collar = '#e83b6f';
+
+  // Tail (right)
+  ctx.fillStyle = ink;
+  ctx.fillRect(29, 7, 6, 4);
+  ctx.fillStyle = coat;
+  ctx.fillRect(30, 8, 4, 2);
+
+  // Torso
+  ctx.fillStyle = ink;
+  ctx.fillRect(10, 9, 21, 10);
+  ctx.fillStyle = coat;
+  ctx.fillRect(11, 10, 19, 8);
+  ctx.fillStyle = highlight;
+  ctx.fillRect(12, 10, 16, 2);
+
+  // Head, snout, and pointed ears
+  ctx.fillStyle = ink;
+  ctx.fillRect(2, 6, 12, 10);
+  ctx.fillRect(8, 2, 4, 5);
+  ctx.fillRect(12, 3, 3, 4);
+  ctx.fillStyle = coat;
+  ctx.fillRect(3, 7, 10, 8);
+  ctx.fillRect(9, 3, 2, 4);
+  ctx.fillRect(12, 4, 2, 3);
+  ctx.fillStyle = highlight;
+  ctx.fillRect(4, 7, 7, 2);
+
+  // Fierce amber eye & white fang
+  ctx.fillStyle = '#ffd84d';
+  ctx.fillRect(6, 9, 2, 2);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(4, 14, 2, 1);
+
+  // Red guard collar + gold tag
+  ctx.fillStyle = collar;
+  ctx.fillRect(10, 10, 3, 8);
+  ctx.fillStyle = '#ffd84d';
+  ctx.fillRect(9, 16, 3, 2);
+
+  // Four athletic legs
+  const legs = [11, 16, 23, 27];
+  for (const lx of legs) {
+    ctx.fillStyle = ink;
+    ctx.fillRect(lx, 18, 4, 7);
+    ctx.fillStyle = coat;
+    ctx.fillRect(lx + 1, 18, 2, 6);
+  }
+}
+
+function drawBoss(ctx: Ctx): void {
+  // 48x48 bulky bald gangster in a dark suit and sunglasses
+  ctx.clearRect(0, 0, 48, 48);
+  const ink = '#120e24';
+  const skin = '#f2b891';
+  const skinShade = '#cf8e67';
+  const suit = '#222036';
+  const suitLight = '#393659';
+  const tie = '#e83b6f';
+
+  // Bald head with shiny top highlight
+  ctx.fillStyle = ink;
+  ctx.fillRect(15, 3, 18, 15);
+  ctx.fillRect(14, 5, 20, 11);
+  ctx.fillStyle = skin;
+  ctx.fillRect(16, 4, 16, 13);
+  ctx.fillRect(15, 6, 18, 9);
+  ctx.fillStyle = '#ffe0c7';
+  ctx.fillRect(18, 5, 7, 2);
+  ctx.fillStyle = skinShade;
+  ctx.fillRect(16, 14, 16, 3);
+
+  // Dark sunglasses + glare + stern mouth
+  ctx.fillStyle = '#0d0b1a';
+  ctx.fillRect(15, 8, 18, 5);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(17, 9, 3, 1);
+  ctx.fillRect(26, 9, 3, 1);
+  ctx.fillStyle = ink;
+  ctx.fillRect(20, 14, 8, 2);
+
+  // Broad bulky suit jacket & shoulders
+  ctx.fillStyle = ink;
+  ctx.fillRect(5, 17, 38, 23);
+  ctx.fillRect(7, 16, 34, 24);
+  ctx.fillStyle = suit;
+  ctx.fillRect(7, 18, 34, 21);
+  ctx.fillStyle = suitLight;
+  ctx.fillRect(7, 18, 34, 4);
+  ctx.fillRect(9, 22, 4, 16);
+  ctx.fillRect(35, 22, 4, 16);
+
+  // White shirt V-neck + crimson tie + gold lapel pin
+  ctx.fillStyle = '#f4f8ff';
+  ctx.fillRect(20, 18, 8, 14);
+  ctx.fillStyle = tie;
+  ctx.fillRect(22, 19, 4, 14);
+  ctx.fillStyle = '#ffd84d';
+  ctx.fillRect(14, 22, 3, 2);
+
+  // Hands/fists at sides
+  ctx.fillStyle = ink;
+  ctx.fillRect(4, 33, 6, 6);
+  ctx.fillRect(38, 33, 6, 6);
+  ctx.fillStyle = skin;
+  ctx.fillRect(5, 34, 4, 4);
+  ctx.fillRect(39, 34, 4, 4);
+
+  // Sturdy dress shoes
+  ctx.fillStyle = ink;
+  ctx.fillRect(11, 39, 10, 8);
+  ctx.fillRect(27, 39, 10, 8);
+  ctx.fillStyle = '#2d2a45';
+  ctx.fillRect(12, 40, 8, 6);
+  ctx.fillRect(28, 40, 8, 6);
+  ctx.fillStyle = '#5c5882';
+  ctx.fillRect(13, 41, 5, 2);
+  ctx.fillRect(29, 41, 5, 2);
+}
+
 function drawHero(ctx: Ctx): void {
   const ink = '#18122b';
   const body = '#ffad33';
@@ -621,6 +868,10 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.goal, 32, 96, drawGoal);
   makeCanvas(scene, TEX.npc, 32, 32, drawNpc);
   makeCanvas(scene, TEX.walker, 64, 32, drawWalker);
+  makeCanvas(scene, TEX.trooper, 32, 32, drawTrooper);
+  makeCanvas(scene, TEX.shark, 40, 24, drawShark);
+  makeCanvas(scene, TEX.hound, 36, 26, drawHound);
+  makeCanvas(scene, TEX.boss, 48, 48, drawBoss);
   makeCanvas(scene, TEX.particle, 8, 8, (ctx) => {
     circle(ctx, 4, 4, 4);
     ctx.fillStyle = '#ffffff';

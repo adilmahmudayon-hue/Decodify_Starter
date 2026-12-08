@@ -32,6 +32,15 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
 
   protected abstract tick(time: number, delta: number): void;
 
+  /**
+   * Called when the player stomps this enemy.
+   * Returns true if this stomp defeated the enemy (awards `points`).
+   */
+  onStomp(_fromX: number, _time = 0): boolean {
+    this.kill();
+    return true;
+  }
+
   /** Stomped: flatten, fade, then remove. */
   kill(): void {
     if (!this.alive) return;
