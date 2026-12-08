@@ -81,13 +81,39 @@ export class LevelManager {
   private buildTiles(): void {
     const theme = resolveTheme(this.def.theme);
     const useStreetTiles = theme.style === 'pixelstreet' || theme.style === 'pixelnight';
-    const topTile = useStreetTiles ? TEX.tileStreetTop : TEX.tileGrass;
-    const fillTile = useStreetTiles ? TEX.tileStreetBrick : TEX.tileDirt;
+    const useRoadTiles = theme.style === 'gtasunset';
+    const topTile = useRoadTiles
+      ? TEX.tileRoadTop
+      : useStreetTiles
+        ? TEX.tileStreetTop
+        : TEX.tileGrass;
+    const fillTile = useRoadTiles
+      ? TEX.tileRoadFill
+      : useStreetTiles
+        ? TEX.tileStreetBrick
+        : TEX.tileDirt;
+
+    const roadRowY = this.heightTiles - 2;
 
     for (let y = 0; y < this.heightTiles; y++) {
       for (let x = 0; x < this.widthTiles; x++) {
         const kind = this.kindAt(x, y);
-        if (!kind) continue;
+        if (!kind) {
+          // In Level 4 (`gtasunset`), style open street gaps along the road as manholes.
+          if (useRoadTiles && y === roadRowY) {
+            const leftSolid = this.kindAt(x - 1, y) === 'solid';
+            const rightSolid = this.kindAt(x + 1, y) === 'solid';
+            if (leftSolid || rightSolid || this.kindAt(x - 2, y) === 'solid') {
+              const px = tileCenter(x, this.tileSize);
+              const py = tileCenter(y, this.tileSize);
+              this.scene.add
+                .rectangle(px, py + this.tileSize / 2, this.tileSize, this.tileSize * 2, 0x090a14, 0.85)
+                .setDepth(DEPTH.tiles - 1);
+              this.scene.add.image(px, py, TEX.manholeRim).setDepth(DEPTH.tiles + 1);
+            }
+          }
+          continue;
+        }
 
         const px = tileCenter(x, this.tileSize);
         const py = tileCenter(y, this.tileSize);

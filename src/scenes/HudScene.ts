@@ -25,7 +25,6 @@ export class HudScene extends Phaser.Scene {
 
   create(data: { levelId?: string }): void {
     const viewW = this.scale.width || GAME.WIDTH;
-    const viewH = this.scale.height || GAME.HEIGHT;
 
     this.levelId = data.levelId ?? gameState.currentLevelId;
     const level = getLevel(this.levelId);
@@ -127,15 +126,16 @@ export class HudScene extends Phaser.Scene {
       .on('pointerout', () => pauseBtn.setFillStyle(0x2b2359))
       .on('pointerdown', () => this.pauseGame());
 
+    // Compact, unobtrusive movement hint positioned high near the top HUD
     this.toast = this.add
-      .text(viewW / 2, viewH - 58, '', {
-        fontFamily: GAME.FONT,
-        fontSize: '15px',
-        color: '#ffffff',
-        backgroundColor: '#161133dd',
-        padding: { x: 16, y: 10 },
+      .text(viewW / 2, 64, '', {
+        fontFamily: GAME.MONO,
+        fontSize: '12px',
+        color: '#f2f6ff',
+        backgroundColor: '#161133cc',
+        padding: { x: 10, y: 5 },
         align: 'center',
-        wordWrap: { width: Math.min(viewW - 64, 660) },
+        wordWrap: { width: Math.min(viewW - 80, 480) },
       })
       .setOrigin(0.5)
       .setDepth(DEPTH.hud)

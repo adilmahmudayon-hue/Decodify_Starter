@@ -1,10 +1,12 @@
 import { registerEntity } from '@/core/Registry';
+import { Checkpoint } from '@/entities/Checkpoint';
 import { Coin } from '@/entities/Coin';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
 import { GangBoss } from '@/entities/enemies/Boss';
 import { GuardHound } from '@/entities/enemies/Hound';
+import { StaticOctopus } from '@/entities/enemies/Octopus';
 import { ReefShark } from '@/entities/enemies/Shark';
 import { BlasterTrooper } from '@/entities/enemies/Trooper';
 import { Walker } from '@/entities/enemies/Walker';
@@ -26,6 +28,8 @@ import { Walker } from '@/entities/enemies/Walker';
 /* ------------------------------------------------------------ built-ins */
 
 registerEntity('coin', (scene, spec) => new Coin(scene, spec.x, spec.y));
+
+registerEntity('checkpoint', (scene, spec) => new Checkpoint(scene, spec.x, spec.y));
 
 registerEntity('enemy.walker', (scene, spec) => new Walker(scene, spec.x, spec.y));
 
@@ -53,6 +57,7 @@ registerEntity('npc.keeper', (scene, spec) => {
 
 registerEntity('enemy.trooper', (scene, spec) => new BlasterTrooper(scene, spec.x, spec.y));
 registerEntity('enemy.shark', (scene, spec) => new ReefShark(scene, spec.x, spec.y));
+registerEntity('enemy.octopus', (scene, spec) => new StaticOctopus(scene, spec.x, spec.y));
 registerEntity('enemy.hound', (scene, spec) => new GuardHound(scene, spec.x, spec.y));
 registerEntity('enemy.boss', (scene, spec) => new GangBoss(scene, spec.x, spec.y));
 

@@ -6,6 +6,7 @@ import { createBackground } from '@/core/background';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
 import { createPlayer } from '@/content/player';
+import type { Checkpoint } from '@/entities/Checkpoint';
 import type { Coin } from '@/entities/Coin';
 import type { Enemy } from '@/entities/Enemy';
 import type { MovingPlatform } from '@/entities/MovingPlatform';
@@ -22,6 +23,7 @@ import type { LevelDef, RunResult } from '@/types';
 
 export interface WorldGroups {
   coins: Phaser.Physics.Arcade.Group;
+  checkpoints: Phaser.Physics.Arcade.StaticGroup;
   enemies: Phaser.Physics.Arcade.Group;
   npcs: Phaser.Physics.Arcade.StaticGroup;
   springs: Phaser.Physics.Arcade.StaticGroup;
@@ -78,6 +80,7 @@ export class GameScene extends Phaser.Scene {
 
     this.groups = {
       coins: this.physics.add.group({ allowGravity: false }),
+      checkpoints: this.physics.add.staticGroup(),
       enemies: this.physics.add.group(),
       npcs: this.physics.add.staticGroup(),
       springs: this.physics.add.staticGroup(),
@@ -88,8 +91,12 @@ export class GameScene extends Phaser.Scene {
     this.level = new LevelManager(this, def);
     this.level.build();
 
-    const spawn = this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
+    const savedCheckpoint = gameState.getCheckpoint(def.id);
+    const spawn = savedCheckpoint ?? this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
     this.player = createPlayer(this, spawn.x, spawn.y);
+    this.player.body.setVelocity(0, 0);
+    this.player.setOutfit(this.outfitForLevel(def));
+    this.player.setSwimMode(def.theme === 'ocean');
 
     this.setupCamera();
     this.setupCollisions();
@@ -126,6 +133,7 @@ export class GameScene extends Phaser.Scene {
 
     this.player.update(time, delta);
     this.carryRiders();
+    this.checkCrossedCheckpoints();
 
     if (this.player.y > this.level.heightPx + 120) this.killPlayer();
   }
@@ -161,6 +169,10 @@ export class GameScene extends Phaser.Scene {
       this.handleCoin(object as Coin);
     });
 
+    this.physics.add.overlap(this.player, this.groups.checkpoints, (_p, object) => {
+      this.handleCheckpoint(object as Checkpoint);
+    });
+
     this.physics.add.overlap(this.player, this.groups.enemies, (_p, object) => {
       this.handleEnemy(object as Enemy);
     });
@@ -188,7 +200,10 @@ export class GameScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-ESC', () => this.pauseGame());
     this.input.keyboard?.on('keydown-P', () => this.pauseGame());
     this.input.keyboard?.on('keydown-R', () => {
-      if (!this.finished) this.scene.restart({ levelId: this.levelDef.id });
+      if (!this.finished) {
+        gameState.clearCheckpoint();
+        this.scene.restart({ levelId: this.levelDef.id });
+      }
     });
     this.input.keyboard?.on('keydown-BACKTICK', () => {
       if (!this.tuning) this.tuning = new TuningPanel(this);
@@ -204,14 +219,34 @@ export class GameScene extends Phaser.Scene {
     this.burst(coin.x, coin.y, 0xffd166, 6);
   }
 
+  private handleCheckpoint(checkpoint: Checkpoint): void {
+    if (!checkpoint.activate()) return;
+    gameState.setCheckpoint(this.levelDef.id, checkpoint.respawnX, checkpoint.respawnY);
+    this.burst(checkpoint.x, checkpoint.y - 26, 0x4ef2b8, 10);
+    bus.emit('toast', { text: 'Checkpoint!' });
+  }
+
+  /** Also trigger checkpoints if the player jumps over them onto the new cliff. */
+  private checkCrossedCheckpoints(): void {
+    for (const child of this.groups.checkpoints.getChildren()) {
+      const cp = child as Checkpoint;
+      if (cp.activated) continue;
+      if (this.player.x >= cp.x && Math.abs(this.player.y - cp.y) <= 220) {
+        this.handleCheckpoint(cp);
+      }
+    }
+  }
+
   private handleEnemy(enemy: Enemy): void {
     if (!enemy.alive) return;
 
     const player = this.player;
-    const stomping = player.body.velocity.y > 40 && player.body.bottom <= enemy.body.top + 18;
+    const minStompVy = player.swimMode ? 10 : 40;
+    const stompMargin = player.swimMode ? 22 : 18;
+    const stomping = player.body.velocity.y > minStompVy && player.body.bottom <= enemy.body.top + stompMargin;
 
     if (stomping) {
-      player.bounce();
+      player.bounce(player.swimMode ? 240 : undefined);
       const defeated = enemy.onStomp(player.x, this.time.now);
       if (defeated) {
         gameState.addScore(enemy.points);
@@ -224,9 +259,22 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    if (!player.hurt(enemy.x, this.time.now)) return;
-    this.burst(player.x, player.y, 0xff6b6b, 5);
+    this.hurtPlayer(enemy.x);
+  }
+
+  /** Shared damage handler for enemies and sweeping hazards (respects invulnerability). */
+  hurtPlayer(fromX: number): boolean {
+    if (!this.player.hurt(fromX, this.time.now)) return false;
+    this.burst(this.player.x, this.player.y, 0xff6b6b, 5);
     if (!gameState.loseLife()) this.gameOver();
+    return true;
+  }
+
+  private outfitForLevel(def: LevelDef): string {
+    if (def.theme === 'ocean' || def.id === '1-3') return TEX.heroDiver;
+    if (def.theme === 'gtasunset' || def.id === '1-4') return TEX.heroStreet;
+    if (def.theme === 'dusk' || def.id === '1-2') return TEX.heroDusk;
+    return TEX.hero;
   }
 
   private handleSpring(spring: Spring): void {

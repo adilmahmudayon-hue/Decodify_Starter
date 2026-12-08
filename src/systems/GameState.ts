@@ -6,6 +6,12 @@ import { bus } from '@/core/EventBus';
  * Kept as a module singleton on purpose — restarting the GameScene (death,
  * retry) should not wipe the run.
  */
+export interface CheckpointState {
+  levelId: string;
+  x: number;
+  y: number;
+}
+
 class GameState {
   lives = 3;
   /** Coins collected across the whole run (shown in the HUD). */
@@ -14,18 +20,42 @@ class GameState {
   /** Coins collected in the current level (saved as the level best). */
   levelCoins = 0;
   currentLevelId = '';
+  /** Last activated checkpoint for the current level (survives life loss, cleared on new level / manual restart). */
+  checkpoint: CheckpointState | null = null;
 
   startRun(levelId: string): void {
     this.lives = 3;
     this.coins = 0;
     this.score = 0;
+    this.checkpoint = null;
     this.startLevel(levelId);
   }
 
   /** Entering a new level keeps lives/score, resets per-level counters. */
   startLevel(levelId: string): void {
+    if (this.currentLevelId !== levelId) {
+      this.checkpoint = null;
+    }
     this.currentLevelId = levelId;
     this.levelCoins = 0;
+  }
+
+  setCheckpoint(levelId: string, x: number, y: number): void {
+    if (this.checkpoint && this.checkpoint.levelId === levelId && x < this.checkpoint.x) {
+      return;
+    }
+    this.checkpoint = { levelId, x, y };
+  }
+
+  getCheckpoint(levelId: string): { x: number; y: number } | null {
+    if (this.checkpoint && this.checkpoint.levelId === levelId) {
+      return { x: this.checkpoint.x, y: this.checkpoint.y };
+    }
+    return null;
+  }
+
+  clearCheckpoint(): void {
+    this.checkpoint = null;
   }
 
   addCoin(): void {
@@ -53,6 +83,7 @@ class GameState {
     this.score = 0;
     this.levelCoins = 0;
     this.currentLevelId = '';
+    this.checkpoint = null;
   }
 }
 

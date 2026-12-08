@@ -32,6 +32,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   readonly spec: PlayerSpec;
   dead = false;
+  swimMode = false;
 
   private coyote = 0;
   private buffer = 0;
@@ -39,6 +40,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private invulnUntil = 0;
   private dropUntil = 0;
   private facing = 1;
+  private animPrefix = 'player';
 
   constructor(scene: Phaser.Scene, x: number, y: number, spec: PlayerSpec) {
     super(scene, x, y, spec.texture, spec.anims.idle[0] ?? 0);
@@ -68,10 +70,35 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return time < this.dropUntil;
   }
 
+  /** Switch the hero's visual outfit strip without altering the 8-frame contract or hitbox. */
+  setOutfit(textureKey: string): void {
+    const prefix = textureKey === this.spec.texture ? 'player' : textureKey;
+    if (!this.scene.anims?.exists(`${prefix}-idle`)) return;
+    this.animPrefix = prefix;
+    this.setTexture(textureKey, this.spec.anims.idle[0] ?? 0);
+    this.play(`${this.animPrefix}-idle`, true);
+  }
+
+  private animKey(state: keyof typeof PLAYER_ANIM): string {
+    return `${this.animPrefix}-${state}`;
+  }
+
+  /** Toggle smooth underwater swimming traversal (used in ocean levels like 1-3). */
+  setSwimMode(enabled: boolean): void {
+    this.swimMode = enabled;
+    this.body.setAllowGravity(!enabled);
+    if (!enabled) this.setAngle(0);
+  }
+
   override update(time: number, delta: number): void {
     if (this.dead) return;
 
     const dt = Math.min(delta, 40) / 1000;
+    if (this.swimMode) {
+      this.updateSwim(time, dt);
+      return;
+    }
+
     const onGround = this.body.blocked.down;
 
     // Terminal velocity is enforced here so the tuning panel can change it.
@@ -122,14 +149,61 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     // --- animation -------------------------------------------------------
     const vx = Math.abs(this.body.velocity.x);
     if (!onGround) {
-      this.play(this.body.velocity.y < 0 ? PLAYER_ANIM.jump : PLAYER_ANIM.fall, true);
+      this.play(this.body.velocity.y < 0 ? this.animKey('jump') : this.animKey('fall'), true);
     } else if (vx > 18) {
-      this.play(PLAYER_ANIM.run, true);
+      this.play(this.animKey('run'), true);
     } else {
-      this.play(PLAYER_ANIM.idle, true);
+      this.play(this.animKey('idle'), true);
     }
 
     // --- invulnerability blink -------------------------------------------
+    this.setAlpha(this.isInvulnerable(time) ? 0.45 + 0.25 * Math.sin(time / 55) : 1);
+  }
+
+  /** Smooth 2D underwater swim movement (no ground-walk / hop physics). */
+  private updateSwim(time: number, dt: number): void {
+    // Discard buffered ground jumps so they never leak.
+    input.consumeJump();
+
+    this.body.setAllowGravity(false);
+    this.body.setMaxVelocity(240, 240);
+
+    const dirX = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    const dirY = (input.down ? 1 : 0) - (input.jumpHeld ? 1 : 0);
+
+    if (input.down) this.dropUntil = time + 220;
+
+    const targetVx = dirX * 210;
+    const accelX = dirX !== 0 ? 860 : 480;
+    this.body.setVelocityX(approach(this.body.velocity.x, targetVx, accelX * dt));
+
+    // Gentle neutral buoyancy drift when no vertical input is held
+    const targetVy = dirY < 0 ? -195 : dirY > 0 ? 190 : 18;
+    const accelY = dirY !== 0 ? 820 : 420;
+    this.body.setVelocityY(approach(this.body.velocity.y, targetVy, accelY * dt));
+
+    // Keep swimmer inside the water surface
+    if (this.y < 18 && this.body.velocity.y < 0) {
+      this.y = 18;
+      this.body.setVelocityY(0);
+    }
+
+    if (dirX !== 0) {
+      this.facing = dirX;
+      this.setFlipX(dirX < 0);
+    }
+
+    // Subtle swimming body tilt + fluid stroke animation
+    const targetAngle = dirX * 14 + (dirY < 0 ? -8 * this.facing : dirY > 0 ? 10 * this.facing : 0);
+    this.setAngle(approach(this.angle, targetAngle, 140 * dt));
+
+    const speed = Math.hypot(this.body.velocity.x, this.body.velocity.y);
+    if (speed > 45) {
+      this.play(this.animKey('run'), true);
+    } else {
+      this.play(this.animKey('jump'), true);
+    }
+
     this.setAlpha(this.isInvulnerable(time) ? 0.45 + 0.25 * Math.sin(time / 55) : 1);
   }
 
@@ -164,7 +238,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.invulnUntil = time + TUNING.invulnMs;
     const away = this.x < fromX ? -1 : 1;
     this.body.setVelocity(away * TUNING.knockbackX, -TUNING.knockbackY);
-    this.play(PLAYER_ANIM.hurt, true);
+    this.play(this.animKey('hurt'), true);
 
     this.setTint(0xff8a8a);
     this.scene.time.delayedCall(150, () => this.clearTint());
@@ -178,7 +252,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.body.checkCollision.none = true;
     this.body.setVelocity(0, -260);
     this.body.setAllowGravity(true);
-    this.play(PLAYER_ANIM.hurt, true);
+    this.play(this.animKey('hurt'), true);
     this.setTint(0xff6b6b);
     this.scene.tweens.add({
       targets: this,

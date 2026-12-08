@@ -13,7 +13,7 @@
     "^": "spike",
     "S": "spring"
   },
-  "hint": "Watch out for gliding Reef Sharks — stomp them before they lunge!",
+  "hint": "Swim: A/D Glide · Space/W Up · S Down · Dodge Octopuses & Sharks",
   "map": [
     "............................................................................",
     "............................................................................",
@@ -40,9 +40,9 @@
       "y": 14,
       "name": "Marina",
       "lines": [
-        "Reef Sharks lunge fast when you line up with them.",
-        "Jump high and land cleanly on their dorsal fin!",
-        "Use the moving platform to cross the deep trench."
+        "Hold Space/W to swim up and S/Down to dive smoothly!",
+        "Static Octopuses guard the reef while Sharks patrol the currents.",
+        "Swim above enemies and press Down to stomp them, then reach the flag!"
       ]
     },
     {
@@ -133,22 +133,17 @@
     {
       "type": "enemy.shark",
       "x": 15,
-      "y": 14
+      "y": 9
+    },
+    {
+      "type": "enemy.octopus",
+      "x": 38,
+      "y": 13
     },
     {
       "type": "enemy.shark",
-      "x": 30,
-      "y": 14
-    },
-    {
-      "type": "enemy.shark",
-      "x": 41,
-      "y": 14
-    },
-    {
-      "type": "enemy.shark",
-      "x": 63,
-      "y": 14
+      "x": 62,
+      "y": 9
     },
     {
       "type": "platform.moving",
@@ -157,6 +152,16 @@
       "dx": 4,
       "dy": 0,
       "speed": 85
+    },
+    {
+      "type": "checkpoint",
+      "x": 26,
+      "y": 14
+    },
+    {
+      "type": "checkpoint",
+      "x": 54,
+      "y": 14
     },
     {
       "type": "goal",

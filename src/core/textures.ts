@@ -15,14 +15,20 @@ import { seededRandom } from '@/utils/math';
 
 export const TEX = {
   hero: 'hero',
+  heroDusk: 'hero-dusk',
+  heroDiver: 'hero-diver',
+  heroStreet: 'hero-street',
   walker: 'walker',
   trooper: 'trooper',
   shark: 'shark',
+  octopus: 'octopus',
   hound: 'hound',
   boss: 'boss',
   npc: 'npc',
   coin: 'coin',
   goal: 'goal',
+  checkpointOff: 'checkpoint-off',
+  checkpointOn: 'checkpoint-on',
   spring: 'spring',
   spike: 'spike',
   platform: 'platform',
@@ -31,6 +37,9 @@ export const TEX = {
   tileDirt: 'tile-dirt',
   tileStreetTop: 'tile-street-top',
   tileStreetBrick: 'tile-street-brick',
+  tileRoadTop: 'tile-road-top',
+  tileRoadFill: 'tile-road-fill',
+  manholeRim: 'manhole-rim',
   tileOneway: 'tile-oneway',
 } as const;
 
@@ -215,6 +224,75 @@ function drawStreetTop(ctx: Ctx): void {
   }
 }
 
+function drawRoadFill(ctx: Ctx): void {
+  // Deep dark asphalt / subterranean street foundation
+  ctx.fillStyle = '#1b1d2b';
+  ctx.fillRect(0, 0, 32, 32);
+  ctx.fillStyle = '#25283b';
+  ctx.fillRect(1, 1, 14, 14);
+  ctx.fillRect(17, 1, 14, 14);
+  ctx.fillRect(0, 17, 7, 14);
+  ctx.fillRect(9, 17, 14, 14);
+  ctx.fillRect(25, 17, 7, 14);
+  ctx.fillStyle = '#12131f';
+  ctx.fillRect(0, 0, 32, 1);
+  ctx.fillRect(0, 16, 32, 1);
+}
+
+function drawRoadTop(ctx: Ctx): void {
+  // Street asphalt surface with concrete curb & yellow dashed lane stripe
+  ctx.fillStyle = '#272a3b';
+  ctx.fillRect(0, 0, 32, 32);
+
+  // Top sidewalk curb edge
+  ctx.fillStyle = '#141624';
+  ctx.fillRect(0, 0, 32, 1);
+  ctx.fillStyle = '#8b93b0';
+  ctx.fillRect(0, 1, 32, 3);
+  ctx.fillStyle = '#565d78';
+  ctx.fillRect(0, 4, 32, 2);
+  ctx.fillStyle = '#181a29';
+  ctx.fillRect(0, 6, 32, 1);
+
+  // Asphalt grain speckles
+  const rand = seededRandom(55);
+  for (let i = 0; i < 10; i++) {
+    const sx = Math.floor(rand() * 30);
+    const sy = 8 + Math.floor(rand() * 22);
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.22)';
+    ctx.fillRect(sx, sy, 2, 1);
+  }
+
+  // Crisp yellow dashed road stripe across the middle
+  ctx.fillStyle = '#ffd84d';
+  ctx.fillRect(5, 17, 22, 4);
+  ctx.fillStyle = '#c99318';
+  ctx.fillRect(5, 20, 22, 1);
+
+  // Subtle lower asphalt edge
+  ctx.fillStyle = '#181a29';
+  ctx.fillRect(0, 30, 32, 2);
+}
+
+function drawManholeRim(ctx: Ctx): void {
+  // Decorative cast-iron manhole lip + hazard curb marking at road pit edges
+  ctx.clearRect(0, 0, 32, 32);
+  ctx.fillStyle = '#121420';
+  ctx.fillRect(0, 0, 32, 9);
+  ctx.fillStyle = '#4f566e';
+  ctx.fillRect(1, 1, 30, 6);
+  ctx.fillStyle = '#8e96b3';
+  ctx.fillRect(2, 1, 28, 2);
+  // Subtle yellow/black hazard dashes on manhole rim
+  ctx.fillStyle = '#ffd84d';
+  ctx.fillRect(3, 4, 6, 2);
+  ctx.fillRect(13, 4, 6, 2);
+  ctx.fillRect(23, 4, 6, 2);
+  // Dark shadow under open manhole rim
+  ctx.fillStyle = '#090a12';
+  ctx.fillRect(0, 8, 32, 4);
+}
+
 function drawOneway(ctx: Ctx): void {
   ctx.clearRect(0, 0, 32, 32);
   ctx.fillStyle = '#c98a4b';
@@ -315,31 +393,99 @@ function drawCoin(ctx: Ctx): void {
 }
 
 function drawGoal(ctx: Ctx): void {
-  ctx.clearRect(0, 0, 32, 96);
-  // pole
-  ctx.fillStyle = '#b9c2cc';
-  ctx.fillRect(13, 6, 6, 90);
-  ctx.fillStyle = '#e8eef4';
-  ctx.fillRect(13, 6, 2, 90);
-  // ball on top
-  circle(ctx, 16, 6, 4);
-  ctx.fillStyle = '#ffd166';
-  ctx.fill();
-  // flag
-  ctx.fillStyle = '#ef476f';
-  ctx.beginPath();
-  ctx.moveTo(19, 10);
-  ctx.lineTo(31, 18);
-  ctx.lineTo(19, 26);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = '#ff8ba5';
-  ctx.beginPath();
-  ctx.moveTo(19, 10);
-  ctx.lineTo(26, 14);
-  ctx.lineTo(19, 18);
-  ctx.closePath();
-  ctx.fill();
+  // 48x96 unmistakable checkered finish flag on a tall flagpole
+  ctx.clearRect(0, 0, 48, 96);
+  const ink = '#18122b';
+
+  // Grounded stone/iron base pedestal
+  ctx.fillStyle = ink;
+  ctx.fillRect(6, 86, 20, 10);
+  ctx.fillStyle = '#6c7591';
+  ctx.fillRect(7, 87, 18, 8);
+  ctx.fillStyle = '#a5b0cc';
+  ctx.fillRect(7, 87, 18, 3);
+
+  // Tall metallic flagpole with 1px dark outline
+  ctx.fillStyle = ink;
+  ctx.fillRect(13, 8, 6, 80);
+  ctx.fillStyle = '#d4deed';
+  ctx.fillRect(14, 9, 4, 78);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(14, 9, 2, 78);
+
+  // Golden finial orb on top
+  ctx.fillStyle = ink;
+  ctx.fillRect(11, 2, 10, 9);
+  ctx.fillStyle = '#ffd84d';
+  ctx.fillRect(12, 3, 8, 7);
+  ctx.fillStyle = '#fff5b8';
+  ctx.fillRect(13, 4, 3, 3);
+
+  // Large fluttering checkered red-coral & white finish flag
+  ctx.fillStyle = ink;
+  ctx.fillRect(18, 12, 28, 22);
+  // Subtle swallowtail wave notch on right edge
+  ctx.clearRect(44, 19, 4, 8);
+  ctx.fillStyle = ink;
+  ctx.fillRect(43, 19, 2, 8);
+
+  // Checkered pattern inside the flag
+  const cell = 5;
+  for (let row = 0; row < 4; row++) {
+    for (let col = 0; col < 5; col++) {
+      const isRed = (row + col) % 2 === 0;
+      ctx.fillStyle = isRed ? '#ef476f' : '#ffffff';
+      const fx = 19 + col * cell;
+      const fy = 13 + row * cell;
+      const fw = col === 4 ? 5 : cell;
+      const fh = row === 3 ? 5 : cell;
+      ctx.fillRect(fx, fy, fw, fh);
+    }
+  }
+  // Golden hoist trim
+  ctx.fillStyle = '#ffd84d';
+  ctx.fillRect(19, 13, 2, 20);
+}
+
+function drawCheckpoint(ctx: Ctx, active: boolean): void {
+  // 24x44 pixel-art checkpoint beacon / flag post
+  ctx.clearRect(0, 0, 24, 44);
+  const ink = '#18122b';
+  const pole = active ? '#eef5ff' : '#8d99b0';
+  const flag = active ? '#4ef2b8' : '#58607a';
+  const flagHi = active ? '#b8ffea' : '#7b84a3';
+  const crystal = active ? '#ffd84d' : '#4a5069';
+
+  // Grounded pedestal
+  ctx.fillStyle = ink;
+  ctx.fillRect(4, 38, 16, 6);
+  ctx.fillStyle = active ? '#48527a' : '#363b52';
+  ctx.fillRect(5, 39, 14, 4);
+
+  // Pole
+  ctx.fillStyle = ink;
+  ctx.fillRect(8, 8, 5, 31);
+  ctx.fillStyle = pole;
+  ctx.fillRect(9, 9, 3, 29);
+
+  // Beacon crystal on top
+  ctx.fillStyle = ink;
+  ctx.fillRect(7, 2, 7, 7);
+  ctx.fillStyle = crystal;
+  ctx.fillRect(8, 3, 5, 5);
+  if (active) {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(9, 4, 2, 2);
+  }
+
+  // Checkpoint pennant (lowered when off, raised & bright when active)
+  const fy = active ? 10 : 20;
+  ctx.fillStyle = ink;
+  ctx.fillRect(12, fy, 11, 10);
+  ctx.fillStyle = flag;
+  ctx.fillRect(13, fy + 1, 9, 8);
+  ctx.fillStyle = flagHi;
+  ctx.fillRect(13, fy + 1, 9, 2);
 }
 
 function drawNpc(ctx: Ctx): void {
@@ -586,6 +732,98 @@ function drawShark(ctx: Ctx): void {
   ctx.fillRect(16, 11, 1, 4);
 }
 
+function drawOctopus(ctx: Ctx): void {
+  // 80x40 (two 40x40 frames): body stays completely stationary; only 1-2 outer tentacles wave!
+  ctx.clearRect(0, 0, 80, 40);
+  const ink = '#18102b';
+  const body = '#b8429e';
+  const bodyLight = '#e072c8';
+  const bodyDark = '#7d246c';
+  const sucker = '#ffd6eb';
+
+  const drawFrame = (ox: number, waveUp: boolean) => {
+    // Stationary round octopus mantle/head (identical in both frames)
+    ctx.fillStyle = ink;
+    ctx.fillRect(ox + 10, 4, 20, 19);
+    ctx.fillRect(ox + 8, 7, 24, 14);
+    ctx.fillStyle = body;
+    ctx.fillRect(ox + 11, 5, 18, 17);
+    ctx.fillRect(ox + 9, 8, 22, 12);
+    ctx.fillStyle = bodyLight;
+    ctx.fillRect(ox + 12, 6, 12, 4);
+    ctx.fillStyle = bodyDark;
+    ctx.fillRect(ox + 11, 19, 18, 3);
+
+    // Expressive eyes (identical in both frames)
+    ctx.fillStyle = ink;
+    ctx.fillRect(ox + 12, 11, 5, 6);
+    ctx.fillRect(ox + 23, 11, 5, 6);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(ox + 13, 12, 3, 4);
+    ctx.fillRect(ox + 24, 12, 3, 4);
+    ctx.fillStyle = ink;
+    ctx.fillRect(ox + 14, 14, 2, 2);
+    ctx.fillRect(ox + 25, 14, 2, 2);
+
+    // 4 stationary central tentacles anchored cleanly at the bottom
+    const staticLegs = [11, 16, 21, 26];
+    for (const lx of staticLegs) {
+      ctx.fillStyle = ink;
+      ctx.fillRect(ox + lx, 22, 4, 15);
+      ctx.fillStyle = body;
+      ctx.fillRect(ox + lx + 1, 22, 2, 14);
+      ctx.fillStyle = sucker;
+      ctx.fillRect(ox + lx + 1, 28, 1, 2);
+      ctx.fillRect(ox + lx + 1, 33, 1, 2);
+    }
+
+    // Left outer tentacle (waves slightly between frames)
+    if (waveUp) {
+      ctx.fillStyle = ink;
+      ctx.fillRect(ox + 3, 21, 8, 5);
+      ctx.fillRect(ox + 2, 18, 5, 6);
+      ctx.fillStyle = body;
+      ctx.fillRect(ox + 4, 22, 6, 3);
+      ctx.fillRect(ox + 3, 19, 3, 4);
+      ctx.fillStyle = sucker;
+      ctx.fillRect(ox + 4, 24, 2, 1);
+    } else {
+      ctx.fillStyle = ink;
+      ctx.fillRect(ox + 4, 22, 7, 5);
+      ctx.fillRect(ox + 3, 26, 5, 8);
+      ctx.fillStyle = body;
+      ctx.fillRect(ox + 5, 23, 5, 3);
+      ctx.fillRect(ox + 4, 26, 3, 7);
+      ctx.fillStyle = sucker;
+      ctx.fillRect(ox + 5, 30, 1, 2);
+    }
+
+    // Right outer tentacle (counter-waves gently on the alternate frame)
+    if (!waveUp) {
+      ctx.fillStyle = ink;
+      ctx.fillRect(ox + 29, 21, 8, 5);
+      ctx.fillRect(ox + 33, 18, 5, 6);
+      ctx.fillStyle = body;
+      ctx.fillRect(ox + 30, 22, 6, 3);
+      ctx.fillRect(ox + 34, 19, 3, 4);
+      ctx.fillStyle = sucker;
+      ctx.fillRect(ox + 34, 24, 2, 1);
+    } else {
+      ctx.fillStyle = ink;
+      ctx.fillRect(ox + 29, 22, 7, 5);
+      ctx.fillRect(ox + 32, 26, 5, 8);
+      ctx.fillStyle = body;
+      ctx.fillRect(ox + 30, 23, 5, 3);
+      ctx.fillRect(ox + 33, 26, 3, 7);
+      ctx.fillStyle = sucker;
+      ctx.fillRect(ox + 34, 30, 1, 2);
+    }
+  };
+
+  drawFrame(0, false);
+  drawFrame(40, true);
+}
+
 function drawHound(ctx: Ctx): void {
   // 36x26 sleek black guard dog facing left by default
   ctx.clearRect(0, 0, 36, 26);
@@ -643,84 +881,202 @@ function drawHound(ctx: Ctx): void {
 }
 
 function drawBoss(ctx: Ctx): void {
-  // 48x48 bulky bald gangster in a dark suit and sunglasses
-  ctx.clearRect(0, 0, 48, 48);
-  const ink = '#120e24';
-  const skin = '#f2b891';
-  const skinShade = '#cf8e67';
-  const suit = '#222036';
-  const suitLight = '#393659';
-  const tie = '#e83b6f';
+  // 44x56 taller Dhaka/Bangla gangster boss ("Boro Bhai")
+  ctx.clearRect(0, 0, 44, 56);
+  const ink = '#141026';
+  const hair = '#1a172e';
+  const hairShine = '#46416b';
+  const skin = '#dfa078';
+  const skinShade = '#ba7c54';
+  const panjabi = '#faf3e3';
+  const panjabiShade = '#dfd0b4';
+  const gold = '#ffd84d';
+  const goldShade = '#c98e18';
+  const lungiBase = '#1f264d';
+  const lungiGrid = '#34417a';
+  const lungiAccent = '#d94878';
 
-  // Bald head with shiny top highlight
+  // --- Head & slicked-back hair (y: 2..19) ---
   ctx.fillStyle = ink;
-  ctx.fillRect(15, 3, 18, 15);
-  ctx.fillRect(14, 5, 20, 11);
+  ctx.fillRect(13, 2, 18, 17);
+  ctx.fillRect(12, 4, 20, 13);
+
+  // Slicked-back hair crown
+  ctx.fillStyle = hair;
+  ctx.fillRect(14, 3, 16, 5);
+  ctx.fillRect(13, 5, 18, 4);
+  ctx.fillStyle = hairShine;
+  ctx.fillRect(16, 4, 9, 2);
+
+  // Face
   ctx.fillStyle = skin;
-  ctx.fillRect(16, 4, 16, 13);
-  ctx.fillRect(15, 6, 18, 9);
-  ctx.fillStyle = '#ffe0c7';
-  ctx.fillRect(18, 5, 7, 2);
+  ctx.fillRect(14, 7, 16, 11);
+  ctx.fillRect(13, 9, 18, 7);
   ctx.fillStyle = skinShade;
-  ctx.fillRect(16, 14, 16, 3);
+  ctx.fillRect(14, 15, 16, 3);
 
-  // Dark sunglasses + glare + stern mouth
-  ctx.fillStyle = '#0d0b1a';
-  ctx.fillRect(15, 8, 18, 5);
+  // Dark aviator sunglasses with lens glint
+  ctx.fillStyle = '#0c0a18';
+  ctx.fillRect(13, 9, 8, 4);
+  ctx.fillRect(23, 9, 8, 4);
+  ctx.fillRect(21, 10, 2, 2);
   ctx.fillStyle = '#ffffff';
-  ctx.fillRect(17, 9, 3, 1);
-  ctx.fillRect(26, 9, 3, 1);
-  ctx.fillStyle = ink;
-  ctx.fillRect(20, 14, 8, 2);
+  ctx.fillRect(15, 10, 2, 1);
+  ctx.fillRect(25, 10, 2, 1);
 
-  // Broad bulky suit jacket & shoulders
+  // Bold classic handlebar mustache
   ctx.fillStyle = ink;
-  ctx.fillRect(5, 17, 38, 23);
-  ctx.fillRect(7, 16, 34, 24);
-  ctx.fillStyle = suit;
-  ctx.fillRect(7, 18, 34, 21);
-  ctx.fillStyle = suitLight;
-  ctx.fillRect(7, 18, 34, 4);
-  ctx.fillRect(9, 22, 4, 16);
-  ctx.fillRect(35, 22, 4, 16);
+  ctx.fillRect(15, 14, 14, 2);
+  ctx.fillRect(14, 15, 4, 2);
+  ctx.fillRect(26, 15, 4, 2);
 
-  // White shirt V-neck + crimson tie + gold lapel pin
-  ctx.fillStyle = '#f4f8ff';
-  ctx.fillRect(20, 18, 8, 14);
-  ctx.fillStyle = tie;
-  ctx.fillRect(22, 19, 4, 14);
-  ctx.fillStyle = '#ffd84d';
-  ctx.fillRect(14, 22, 3, 2);
-
-  // Hands/fists at sides
+  // --- Broad torso: crisp cream-white Panjabi with rolled sleeves (y: 18..38) ---
   ctx.fillStyle = ink;
-  ctx.fillRect(4, 33, 6, 6);
-  ctx.fillRect(38, 33, 6, 6);
+  ctx.fillRect(6, 18, 32, 21);
+  ctx.fillRect(4, 20, 36, 12);
+
+  // Panjabi body
+  ctx.fillStyle = panjabi;
+  ctx.fillRect(7, 19, 30, 19);
+  ctx.fillStyle = panjabiShade;
+  ctx.fillRect(7, 34, 30, 4);
+  ctx.fillRect(32, 19, 5, 19);
+
+  // Mandarin collar & gold embroidered placket
+  ctx.fillStyle = goldShade;
+  ctx.fillRect(17, 18, 10, 2);
+  ctx.fillRect(20, 20, 4, 10);
+  ctx.fillStyle = gold;
+  ctx.fillRect(18, 18, 8, 1);
+  ctx.fillRect(21, 21, 2, 2);
+  ctx.fillRect(21, 25, 2, 2);
+
+  // Thick gleaming gold chain draped over chest
+  ctx.fillStyle = ink;
+  ctx.fillRect(15, 20, 14, 6);
+  ctx.fillStyle = panjabi;
+  ctx.fillRect(17, 20, 10, 3);
+  ctx.fillStyle = gold;
+  ctx.fillRect(16, 20, 2, 4);
+  ctx.fillRect(26, 20, 2, 4);
+  ctx.fillRect(17, 23, 10, 2);
+  ctx.fillStyle = '#fff5b8';
+  ctx.fillRect(20, 23, 4, 1);
+
+  // Rolled-up panjabi sleeves + muscular forearms + gold wristwatch
+  // Left arm
+  ctx.fillStyle = panjabi;
+  ctx.fillRect(5, 20, 4, 8);
+  ctx.fillStyle = panjabiShade;
+  ctx.fillRect(5, 26, 4, 2);
+  ctx.fillStyle = ink;
+  ctx.fillRect(4, 28, 6, 10);
   ctx.fillStyle = skin;
-  ctx.fillRect(5, 34, 4, 4);
-  ctx.fillRect(39, 34, 4, 4);
+  ctx.fillRect(5, 28, 4, 9);
+  ctx.fillStyle = gold;
+  ctx.fillRect(5, 33, 4, 2);
 
-  // Sturdy dress shoes
+  // Right arm
+  ctx.fillStyle = panjabi;
+  ctx.fillRect(35, 20, 4, 8);
+  ctx.fillStyle = panjabiShade;
+  ctx.fillRect(35, 26, 4, 2);
   ctx.fillStyle = ink;
-  ctx.fillRect(11, 39, 10, 8);
-  ctx.fillRect(27, 39, 10, 8);
-  ctx.fillStyle = '#2d2a45';
-  ctx.fillRect(12, 40, 8, 6);
-  ctx.fillRect(28, 40, 8, 6);
-  ctx.fillStyle = '#5c5882';
-  ctx.fillRect(13, 41, 5, 2);
-  ctx.fillRect(29, 41, 5, 2);
+  ctx.fillRect(34, 28, 6, 10);
+  ctx.fillStyle = skin;
+  ctx.fillRect(35, 28, 4, 9);
+
+  // --- Traditional checkered dark-indigo lungi (y: 38..51) ---
+  ctx.fillStyle = ink;
+  ctx.fillRect(8, 38, 28, 14);
+  ctx.fillStyle = lungiBase;
+  ctx.fillRect(9, 39, 26, 12);
+
+  // Subtle woven check pattern
+  ctx.fillStyle = lungiGrid;
+  for (let gx = 11; gx < 34; gx += 6) {
+    ctx.fillRect(gx, 39, 2, 12);
+  }
+  ctx.fillRect(9, 43, 26, 2);
+  ctx.fillRect(9, 48, 26, 2);
+  ctx.fillStyle = lungiAccent;
+  ctx.fillRect(9, 40, 26, 1);
+  ctx.fillRect(9, 49, 26, 1);
+
+  // --- Sandals / loafers flush at bottom (y: 51..56) ---
+  ctx.fillStyle = ink;
+  ctx.fillRect(10, 51, 10, 5);
+  ctx.fillRect(24, 51, 10, 5);
+  ctx.fillStyle = '#3b2c3d';
+  ctx.fillRect(11, 52, 8, 3);
+  ctx.fillRect(25, 52, 8, 3);
+  ctx.fillStyle = '#735a70';
+  ctx.fillRect(12, 52, 5, 1);
+  ctx.fillRect(26, 52, 5, 1);
 }
 
-function drawHero(ctx: Ctx): void {
+interface HeroPalette {
+  body: string;
+  bodyLight: string;
+  bodyDark: string;
+  scarf: string;
+  scarfDark: string;
+  scarfHi: string;
+  shoe: string;
+  shoeSole: string;
+  gear?: 'classic' | 'visor' | 'diver' | 'shades';
+}
+
+const HERO_PALETTES: Record<'classic' | 'dusk' | 'diver' | 'street', HeroPalette> = {
+  classic: {
+    body: '#ffad33',
+    bodyLight: '#ffe08a',
+    bodyDark: '#d97218',
+    scarf: '#ff3d77',
+    scarfDark: '#bd1e50',
+    scarfHi: '#ff85a8',
+    shoe: '#ffffff',
+    shoeSole: '#2b244d',
+    gear: 'classic',
+  },
+  dusk: {
+    body: '#3b6ee8',
+    bodyLight: '#85b3ff',
+    bodyDark: '#23429c',
+    scarf: '#ffd84d',
+    scarfDark: '#c99318',
+    scarfHi: '#fff3a8',
+    shoe: '#262942',
+    shoeSole: '#5ef2ff',
+    gear: 'visor',
+  },
+  diver: {
+    body: '#1cb5ad',
+    bodyLight: '#6cf0e6',
+    bodyDark: '#0e7874',
+    scarf: '#ffd84d',
+    scarfDark: '#c48f12',
+    scarfHi: '#fff4a3',
+    shoe: '#ffd84d',
+    shoeSole: '#12595e',
+    gear: 'diver',
+  },
+  street: {
+    body: '#2a2442',
+    bodyLight: '#504675',
+    bodyDark: '#171329',
+    scarf: '#ff3d77',
+    scarfDark: '#b31b4b',
+    scarfHi: '#ff8cb0',
+    shoe: '#ffffff',
+    shoeSole: '#ffd84d',
+    gear: 'shades',
+  },
+};
+
+function drawHero(ctx: Ctx, palette: HeroPalette = HERO_PALETTES.classic): void {
   const ink = '#18122b';
-  const body = '#ffad33';
-  const bodyLight = '#ffe08a';
-  const bodyDark = '#d97218';
-  const scarf = '#ff3d77';
-  const scarfDark = '#bd1e50';
-  const shoe = '#ffffff';
-  const shoeSole = '#2b244d';
+  const { body, bodyLight, bodyDark, scarf, scarfDark, scarfHi, shoe, shoeSole, gear } = palette;
 
   const drawFrame = (index: number) => {
     const ox = index * HERO_FRAME_SIZE;
@@ -761,53 +1117,71 @@ function drawHero(ctx: Ctx): void {
       offB = 2;
     }
 
-    // Crisp pixel sneakers with 1px dark outline
+    // Crisp pixel sneakers / diver flippers with 1px dark outline
     const drawShoe = (sx: number, sy: number) => {
+      const sw = gear === 'diver' ? 9 : 7;
       ctx.fillStyle = ink;
-      ctx.fillRect(sx, sy, 7, 5);
+      ctx.fillRect(sx, sy, sw, 5);
       ctx.fillStyle = shoe;
-      ctx.fillRect(sx + 1, sy + 1, 5, 2);
+      ctx.fillRect(sx + 1, sy + 1, sw - 2, 2);
       ctx.fillStyle = shoeSole;
-      ctx.fillRect(sx + 1, sy + 3, 5, 1);
+      ctx.fillRect(sx + 1, sy + 3, sw - 2, 1);
     };
     drawShoe(ox + 16 + offA, footA);
     drawShoe(ox + 16 + offB, footB);
 
-    // Fluttering scarf tail behind body
-    const tailY = index === 5 ? 19 + bob : index === 6 ? 14 + bob : 17 + bob;
-    const tailW = isRun ? 7 : 5;
-    ctx.fillStyle = ink;
-    ctx.fillRect(ox + 22, tailY - 1, tailW + 2, 5);
-    ctx.fillStyle = scarf;
-    ctx.fillRect(ox + 23, tailY, tailW, 3);
-    ctx.fillStyle = scarfDark;
-    ctx.fillRect(ox + 23, tailY + 2, tailW, 1);
+    // Diver oxygen tank on back OR fluttering scarf tail
+    if (gear === 'diver') {
+      ctx.fillStyle = ink;
+      ctx.fillRect(ox + 3, 10 + bob, 5, 12);
+      ctx.fillStyle = '#ffd84d';
+      ctx.fillRect(ox + 4, 11 + bob, 3, 10);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(ox + 4, 12 + bob, 1, 4);
+    } else {
+      const tailY = index === 5 ? 19 + bob : index === 6 ? 14 + bob : 17 + bob;
+      const tailW = isRun ? 7 : 5;
+      ctx.fillStyle = ink;
+      ctx.fillRect(ox + 22, tailY - 1, tailW + 2, 5);
+      ctx.fillStyle = scarf;
+      ctx.fillRect(ox + 23, tailY, tailW, 3);
+      ctx.fillStyle = scarfDark;
+      ctx.fillRect(ox + 23, tailY + 2, tailW, 1);
+    }
 
     // Body 1px dark outline
     ctx.fillStyle = ink;
     ctx.fillRect(ox + 8, 5 + bob, 16, 22);
     ctx.fillRect(ox + 7, 7 + bob, 18, 18);
 
-    // High-contrast golden-amber hero fill
+    // Hero outfit fill
     ctx.fillStyle = body;
     ctx.fillRect(ox + 9, 6 + bob, 14, 20);
     ctx.fillRect(ox + 8, 8 + bob, 16, 16);
 
-    // Top sunny highlight & bottom shade
+    // Top highlight & bottom shade
     ctx.fillStyle = bodyLight;
     ctx.fillRect(ox + 10, 7 + bob, 11, 3);
     ctx.fillStyle = bodyDark;
     ctx.fillRect(ox + 9, 21 + bob, 14, 5);
 
-    // Magenta-coral scarf wrap with crisp 1px border
+    // Street outfit gold chain + pink tee strip
+    if (gear === 'shades') {
+      ctx.fillStyle = '#ff3d77';
+      ctx.fillRect(ox + 13, 17 + bob, 6, 8);
+      ctx.fillStyle = '#ffd84d';
+      ctx.fillRect(ox + 12, 18 + bob, 8, 2);
+    }
+
+    // Scarf / belt wrap with crisp 1px border
     ctx.fillStyle = ink;
     ctx.fillRect(ox + 7, 16 + bob, 18, 5);
     ctx.fillStyle = scarf;
     ctx.fillRect(ox + 8, 17 + bob, 16, 3);
-    ctx.fillStyle = '#ff85a8';
+    ctx.fillStyle = scarfHi;
     ctx.fillRect(ox + 9, 17 + bob, 12, 1);
 
-    // Eyes
+    // Eyes / level-specific eyewear
     if (hurt) {
       ctx.fillStyle = ink;
       for (const ex of [12, 19]) {
@@ -817,7 +1191,30 @@ function drawHero(ctx: Ctx): void {
         ctx.fillRect(ox + ex, 12 + bob, 1, 1);
         ctx.fillRect(ox + ex + 2, 12 + bob, 1, 1);
       }
+    } else if (gear === 'diver') {
+      // Aqua scuba diving mask across eyes
+      ctx.fillStyle = ink;
+      ctx.fillRect(ox + 10, 9 + bob, 14, 6);
+      ctx.fillStyle = '#9cf7ff';
+      ctx.fillRect(ox + 11, 10 + bob, 12, 4);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(ox + 12, 10 + bob, 4, 2);
+      ctx.fillStyle = ink;
+      ctx.fillRect(ox + 14, 11 + bob, 2, 2);
+      ctx.fillRect(ox + 20, 11 + bob, 2, 2);
+    } else if (gear === 'shades') {
+      // Cool dark street sunglasses
+      ctx.fillStyle = '#0c0a18';
+      ctx.fillRect(ox + 10, 10 + bob, 14, 4);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(ox + 12, 11 + bob, 3, 1);
+      ctx.fillRect(ox + 19, 11 + bob, 3, 1);
     } else {
+      if (gear === 'visor') {
+        // Tactical neon headband on forehead
+        ctx.fillStyle = '#ffd84d';
+        ctx.fillRect(ox + 9, 8 + bob, 14, 2);
+      }
       ctx.fillStyle = ink;
       ctx.fillRect(ox + 11, 10 + bob, 4, 5);
       ctx.fillRect(ox + 18, 10 + bob, 4, 5);
@@ -860,31 +1257,46 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.tileGrass, 32, 32, drawGrassTop);
   makeCanvas(scene, TEX.tileStreetBrick, 32, 32, drawStreetBrick);
   makeCanvas(scene, TEX.tileStreetTop, 32, 32, drawStreetTop);
+  makeCanvas(scene, TEX.tileRoadFill, 32, 32, drawRoadFill);
+  makeCanvas(scene, TEX.tileRoadTop, 32, 32, drawRoadTop);
+  makeCanvas(scene, TEX.manholeRim, 32, 32, drawManholeRim);
   makeCanvas(scene, TEX.tileOneway, 32, 32, drawOneway);
   makeCanvas(scene, TEX.spike, 32, 32, drawSpike);
   makeCanvas(scene, TEX.spring, 32, 32, drawSpring);
   makeCanvas(scene, TEX.platform, 96, 24, drawPlatform);
   makeCanvas(scene, TEX.coin, 24, 24, drawCoin);
-  makeCanvas(scene, TEX.goal, 32, 96, drawGoal);
+  makeCanvas(scene, TEX.goal, 48, 96, drawGoal);
+  makeCanvas(scene, TEX.checkpointOff, 24, 44, (ctx) => drawCheckpoint(ctx, false));
+  makeCanvas(scene, TEX.checkpointOn, 24, 44, (ctx) => drawCheckpoint(ctx, true));
   makeCanvas(scene, TEX.npc, 32, 32, drawNpc);
   makeCanvas(scene, TEX.walker, 64, 32, drawWalker);
   makeCanvas(scene, TEX.trooper, 32, 32, drawTrooper);
   makeCanvas(scene, TEX.shark, 40, 24, drawShark);
+  makeCanvas(scene, TEX.octopus, 80, 40, drawOctopus);
   makeCanvas(scene, TEX.hound, 36, 26, drawHound);
-  makeCanvas(scene, TEX.boss, 48, 48, drawBoss);
+  makeCanvas(scene, TEX.boss, 44, 56, drawBoss);
   makeCanvas(scene, TEX.particle, 8, 8, (ctx) => {
     circle(ctx, 4, 4, 4);
     ctx.fillStyle = '#ffffff';
     ctx.fill();
   });
 
-  // Hero and walker are strips, so we slice them into frames manually.
-  makeCanvas(scene, TEX.hero, HERO_FRAME_SIZE * HERO_FRAME_COUNT, HERO_FRAME_SIZE, (ctx) => {
-    drawHero(ctx);
-  });
-  addStripFrames(scene, TEX.hero, HERO_FRAME_COUNT, HERO_FRAME_SIZE);
+  // Hero outfit strips (all 256x32, 8-frame contract: idle, 4 run, jump, fall, hurt)
+  const heroVariants: Array<[string, HeroPalette]> = [
+    [TEX.hero, HERO_PALETTES.classic],
+    [TEX.heroDusk, HERO_PALETTES.dusk],
+    [TEX.heroDiver, HERO_PALETTES.diver],
+    [TEX.heroStreet, HERO_PALETTES.street],
+  ];
+  for (const [key, palette] of heroVariants) {
+    makeCanvas(scene, key, HERO_FRAME_SIZE * HERO_FRAME_COUNT, HERO_FRAME_SIZE, (ctx) => {
+      drawHero(ctx, palette);
+    });
+    addStripFrames(scene, key, HERO_FRAME_COUNT, HERO_FRAME_SIZE);
+  }
 
   addStripFrames(scene, TEX.walker, 2, 32);
+  addStripFrames(scene, TEX.octopus, 2, 40);
 }
 
 function addStripFrames(scene: Phaser.Scene, key: string, count: number, size: number): void {

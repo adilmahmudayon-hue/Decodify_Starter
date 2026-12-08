@@ -13,7 +13,7 @@
     "^": "spike",
     "S": "spring"
   },
-  "hint": "Springs launch you higher. Ride the moving platform over the gap.",
+  "hint": "Use springs & moving platforms · Stomp Troopers",
   "map": [
     "........................................................................",
     "........................................................................",
@@ -192,17 +192,12 @@
     },
     {
       "type": "enemy.trooper",
-      "x": 32,
+      "x": 39,
       "y": 14
     },
     {
       "type": "enemy.trooper",
-      "x": 38,
-      "y": 14
-    },
-    {
-      "type": "enemy.trooper",
-      "x": 60,
+      "x": 61,
       "y": 14
     },
     {
@@ -212,6 +207,16 @@
       "dx": 5,
       "dy": 0,
       "speed": 90
+    },
+    {
+      "type": "checkpoint",
+      "x": 29,
+      "y": 14
+    },
+    {
+      "type": "checkpoint",
+      "x": 54,
+      "y": 14
     },
     {
       "type": "goal",

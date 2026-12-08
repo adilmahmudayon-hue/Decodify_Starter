@@ -20,6 +20,7 @@ vi.mock('phaser', () => {
     scene: any;
     x: number;
     y: number;
+    angle = 0;
     textureKey: string;
     body = new MockBody();
     tint?: number;
@@ -81,9 +82,10 @@ describe('custom enemies (Levels 2–4)', () => {
     bus.clear();
   });
 
-  it('registers enemy.trooper, enemy.shark, enemy.hound, and enemy.boss', () => {
+  it('registers enemy.trooper, enemy.shark, enemy.octopus, enemy.hound, and enemy.boss', () => {
     expect(hasEntity('enemy.trooper')).toBe(true);
     expect(hasEntity('enemy.shark')).toBe(true);
+    expect(hasEntity('enemy.octopus')).toBe(true);
     expect(hasEntity('enemy.hound')).toBe(true);
     expect(hasEntity('enemy.boss')).toBe(true);
   });
@@ -92,6 +94,7 @@ describe('custom enemies (Levels 2–4)', () => {
     const cases: Array<[string, number]> = [
       ['enemy.trooper', 150],
       ['enemy.shark', 200],
+      ['enemy.octopus', 180],
       ['enemy.hound', 150],
       ['enemy.boss', 1000],
     ];
@@ -103,6 +106,15 @@ describe('custom enemies (Levels 2–4)', () => {
       expect(spawned.points).toBe(expectedPoints);
       expect(scene.groups.enemies.add).toHaveBeenCalledWith(spawned);
     }
+  });
+
+  it('StaticOctopus stays anchored in place with gravity off and immovable body', () => {
+    const scene = makeMockScene();
+    const octo = createEntity(scene, { type: 'enemy.octopus', x: 200, y: 300 }) as any;
+    expect(octo.speed).toBe(0);
+    expect(octo.body.setAllowGravity).toHaveBeenCalledWith(false);
+    expect(octo.body.setImmovable).toHaveBeenCalledWith(true);
+    expect(octo.play).toHaveBeenCalledWith('octopus-wave');
   });
 
   it('GangBoss requires 3 stomps to defeat, flashes & knocks back on hits 1-2, and emits boss:defeated on hit 3', () => {
@@ -145,5 +157,26 @@ describe('custom enemies (Levels 2–4)', () => {
     expect(boss.alive).toBe(false);
     expect(onDefeated).toHaveBeenCalledOnce();
     expect(onDefeated).toHaveBeenCalledWith({ points: 1000, x: 300, y: 240 });
+  });
+
+  it('GangBoss loses footing and emits boss:defeated cleanly when falling off the cliff', () => {
+    const scene = makeMockScene();
+    (scene as any).level = { heightPx: 544, isSolidAt: () => false };
+    const boss = createEntity(scene, { type: 'enemy.boss', x: 92 * 32, y: 400 }) as unknown as GangBoss;
+    const onDefeated = vi.fn();
+    bus.on('boss:defeated', onDefeated);
+
+    boss.startCliffFall(1);
+    expect(boss.fallingOffCliff).toBe(true);
+    expect(boss.body.checkCollision.none).toBe(true);
+    expect(boss.body.setAllowGravity).toHaveBeenCalledWith(true);
+
+    // Simulate falling past the bottom of the level
+    boss.y = 600;
+    (boss as any).tick(2000, 16);
+    expect(boss.alive).toBe(false);
+    expect(boss.hp).toBe(0);
+    expect(onDefeated).toHaveBeenCalledOnce();
+    expect(onDefeated).toHaveBeenCalledWith({ points: 1000, x: 92 * 32, y: 600 });
   });
 });

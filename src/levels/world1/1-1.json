@@ -13,7 +13,7 @@
     "^": "spike",
     "S": "spring"
   },
-  "hint": "Move with A / D or the arrow keys. Jump with Space. Land on enemies to stomp them.",
+  "hint": "A/D Move · Space Jump · Stomp foes",
   "map": [
     "................................................................",
     "................................................................",
@@ -147,6 +147,16 @@
     {
       "type": "enemy.walker",
       "x": 47,
+      "y": 14
+    },
+    {
+      "type": "checkpoint",
+      "x": 25,
+      "y": 14
+    },
+    {
+      "type": "checkpoint",
+      "x": 45,
       "y": 14
     },
     {
