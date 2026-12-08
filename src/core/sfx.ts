@@ -15,7 +15,7 @@ export const AUDIO = {
   win: 'sfx-win',
 } as const;
 
-export const AUDIO_FILES: ReadonlyArray<{ key: string; file: string }> = [
+export const BGM_FILES: ReadonlyArray<{ key: string; file: string }> = [
   {
     key: AUDIO.bgm1,
     file: 'Oggy and the cockroaches theme song - [High quality] - SFX sounds (1).mp3.mpeg',
@@ -32,11 +32,19 @@ export const AUDIO_FILES: ReadonlyArray<{ key: string; file: string }> = [
     key: AUDIO.bgm4,
     file: 'GTA San Andreas Theme Song Full ! ! - Buttonik.mp3.mpeg',
   },
+];
+
+export const SFX_FILES: ReadonlyArray<{ key: string; file: string }> = [
   { key: AUDIO.fall, file: 'fahhh.mp3.mpeg' },
   { key: AUDIO.hit, file: 'dhakka khaoar sound effect.mp3.mpeg' },
   { key: AUDIO.stomp, file: 'Bruh sound effect - Meme Sound FX.mp3.mpeg' },
   { key: AUDIO.gameover, file: 'mara gele sound.mp3.mpeg' },
   { key: AUDIO.win, file: 'win hoar por effect.mp3.mpeg' },
+];
+
+export const AUDIO_FILES: ReadonlyArray<{ key: string; file: string }> = [
+  ...BGM_FILES,
+  ...SFX_FILES,
 ];
 
 export function levelMusicKey(levelId: string): string {

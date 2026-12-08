@@ -9,7 +9,7 @@ import {
 import { resolveTheme } from '@/config/theme';
 import { registerAnimations } from '@/core/animations';
 import { createBackground } from '@/core/background';
-import { AUDIO_FILES, applyMute, stopLevelMusic } from '@/core/sfx';
+import { SFX_FILES, applyMute, stopLevelMusic } from '@/core/sfx';
 import { TEX, createGameTextures } from '@/core/textures';
 import { PLAYER_SPEC } from '@/content/player';
 import { save } from '@/systems/SaveManager';
@@ -46,10 +46,29 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   preload(): void {
-    // Preload optional per-level BGM and event SFX.
-    // Pass `{ url, type: 'mp3' }` so Phaser checks `device.audio.mp3` instead of `.mpeg`.
-    // Missing files are safely ignored.
-    for (const { key, file } of AUDIO_FILES) {
+    const cx = (this.scale.width || GAME.WIDTH) / 2;
+    const cy = (this.scale.height || GAME.HEIGHT) / 2;
+
+    this.add
+      .text(cx, cy - 22, 'LOADING DECODIFY...', {
+        fontFamily: GAME.MONO,
+        fontSize: '14px',
+        fontStyle: 'bold',
+        color: '#ffd84d',
+      })
+      .setOrigin(0.5);
+
+    this.add
+      .rectangle(cx, cy + 8, 220, 10, 0x1a1538, 1)
+      .setOrigin(0.5)
+      .setStrokeStyle(1, 0x7c6bd6, 0.9);
+    const fill = this.add.rectangle(cx - 108, cy + 8, 216, 6, 0x5ef2ff, 1).setOrigin(0, 0.5);
+    fill.setScale(0, 1);
+    this.load.on('progress', (value: number) => fill.setScale(value, 1));
+
+    // Preload only the lightweight SFX (<1 MB total) so boot is instant on Vercel/web.
+    // Larger per-level BGM tracks stream on-demand when entering each level.
+    for (const { key, file } of SFX_FILES) {
       this.load.audio(key, {
         url: encodeURI(`audio/${file}`),
         type: 'mp3',
@@ -60,7 +79,7 @@ export class PreloadScene extends Phaser.Scene {
   create(): void {
     applyMute(this);
     // Pre-instantiate loaded SFX handles so `scene.sound.get(key)` is ready.
-    for (const { key } of AUDIO_FILES) {
+    for (const { key } of SFX_FILES) {
       if (this.cache.audio.exists(key) && !this.sound.get(key)) {
         this.sound.add(key);
       }
