@@ -89,6 +89,9 @@ export interface GameEvents {
   'level:complete': { levelId: string; coins: number; score: number; lives: number };
   'game:over': { levelId: string; coins: number; score: number };
   'boss:defeated': { points: number; x: number; y: number };
+  'mute:changed': { muted: boolean };
+  'dash:changed': { readyRatio: number };
+  'ai:status': { status: 'idle' | 'live' | 'offline' };
   toast: { text: string };
   'tuning:changed': { key: string; value: number };
 }

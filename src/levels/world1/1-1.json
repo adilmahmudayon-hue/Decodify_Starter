@@ -35,6 +35,17 @@
   ],
   "objects": [
     {
+      "type": "npc.keeper",
+      "x": 7,
+      "y": 14,
+      "name": "Guide",
+      "lines": [
+        "Welcome to Decodify! Jump over gaps and stomp foes from above.",
+        "Collect 10 coins in a stage to earn +1 bonus heart on the next level!",
+        "Cross the finish line flag at the end of the path to clear the stage."
+      ]
+    },
+    {
       "type": "coin",
       "x": 4,
       "y": 14

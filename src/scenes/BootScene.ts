@@ -9,6 +9,7 @@ import {
 import { resolveTheme } from '@/config/theme';
 import { registerAnimations } from '@/core/animations';
 import { createBackground } from '@/core/background';
+import { AUDIO_FILES, applyMute, stopLevelMusic } from '@/core/sfx';
 import { TEX, createGameTextures } from '@/core/textures';
 import { PLAYER_SPEC } from '@/content/player';
 import { save } from '@/systems/SaveManager';
@@ -45,32 +46,25 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   preload(): void {
-    // Ready-made examples live in public/assets/demo-*.png. Uncomment to try
-    // them before drawing your own (see docs/CHARACTERS.md).
-    // this.load.spritesheet('demo-hero', 'assets/demo-hero.png', {
-    //   frameWidth: 32,
-    //   frameHeight: 32,
-    // });
-    // this.load.image('demo-npc', 'assets/demo-npc.png');
-    // this.load.spritesheet('demo-enemy', 'assets/demo-enemy.png', {
-    //   frameWidth: 32,
-    //   frameHeight: 32,
-    // });
-    //
-    // Your hero: an 8-frame strip, 32×32 per frame (256×32 total).
-    // this.load.spritesheet('my-hero', 'assets/hero.png', {
-    //   frameWidth: 32,
-    //   frameHeight: 32,
-    // });
-    //
-    // NPC or single sprite: a 32×32 PNG with a transparent background.
-    // this.load.image('npc-smith', 'assets/npc-smith.png');
-    //
-    // Then point `PLAYER_SPEC.texture` (src/content/player.ts) or the level
-    // object's `"texture"` at the new key.
+    // Preload optional per-level BGM and event SFX.
+    // Pass `{ url, type: 'mp3' }` so Phaser checks `device.audio.mp3` instead of `.mpeg`.
+    // Missing files are safely ignored.
+    for (const { key, file } of AUDIO_FILES) {
+      this.load.audio(key, {
+        url: encodeURI(`audio/${file}`),
+        type: 'mp3',
+      } as unknown as string);
+    }
   }
 
   create(): void {
+    applyMute(this);
+    // Pre-instantiate loaded SFX handles so `scene.sound.get(key)` is ready.
+    for (const { key } of AUDIO_FILES) {
+      if (this.cache.audio.exists(key) && !this.sound.get(key)) {
+        this.sound.add(key);
+      }
+    }
     // Animations are registered *after* preload, so a custom hero sheet is
     // guaranteed to exist when the animation frames are resolved.
     registerAnimations(this, PLAYER_SPEC);
@@ -88,6 +82,8 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create(): void {
+    stopLevelMusic();
+    applyMute(this);
     this.modal = undefined;
     this.resetArmed = false;
 
@@ -183,11 +179,14 @@ export class TitleScene extends Phaser.Scene {
       .setDepth(DEPTH.overlay + 5);
 
     this.input.keyboard?.on('keydown-ENTER', () => {
+      this.sound.unlock();
       if (!this.modal) this.play();
     });
     this.input.keyboard?.on('keydown-SPACE', () => {
+      this.sound.unlock();
       if (!this.modal) this.play();
     });
+    this.input.once('pointerdown', () => this.sound.unlock());
     this.input.keyboard?.on('keydown-ESC', () => {
       if (this.modal) this.closeModal();
     });

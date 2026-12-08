@@ -4,8 +4,9 @@ import { TEX } from '@/core/textures';
 import type { GameScene } from '@/scenes/GameScene';
 
 /**
- * The exit. Its origin is at the bottom so it always stands on the floor of
- * the tile it was placed in.
+ * The finish-line flag marker. Purely a non-blocking visual/overlap sensor
+ * positioned behind the player (`DEPTH.items < DEPTH.player`) so the hero
+ * walks smoothly through it without ever colliding as a solid obstacle.
  */
 export class Goal extends Phaser.Physics.Arcade.Image {
   declare body: Phaser.Physics.Arcade.StaticBody;
@@ -17,6 +18,7 @@ export class Goal extends Phaser.Physics.Arcade.Image {
     this.setDepth(DEPTH.items);
     scene.add.existing(this);
     scene.physics.add.existing(this, true);
+    this.body.setSize(32, 96);
 
     scene.tweens.add({
       targets: this,

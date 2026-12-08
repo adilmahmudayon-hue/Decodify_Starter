@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
+import { stopLevelMusic } from '@/core/sfx';
 import { Button } from '@/ui/Button';
 import { gameState } from '@/systems/GameState';
 import { input } from '@/systems/InputManager';
@@ -99,6 +100,7 @@ export class PauseScene extends Phaser.Scene {
   }
 
   private quit(): void {
+    stopLevelMusic();
     const manager = this.scene.manager;
     manager.stop(SCENES.PAUSE);
     manager.stop(SCENES.HUD);

@@ -133,7 +133,7 @@ describe('custom enemies (Levels 2–4)', () => {
     expect(boss.hp).toBe(2);
     expect(boss.alive).toBe(true);
     expect(boss.setTint).toHaveBeenCalledWith(0xff4444);
-    expect(boss.body.setVelocity).toHaveBeenCalledWith(180, -150);
+    expect(boss.body.setVelocity).toHaveBeenCalledWith(150, -130);
     expect(onDefeated).not.toHaveBeenCalled();
 
     // Duplicate overlap within hurt cooldown is ignored
@@ -147,7 +147,7 @@ describe('custom enemies (Levels 2–4)', () => {
     expect(hit2).toBe(false);
     expect(boss.hp).toBe(1);
     expect(boss.alive).toBe(true);
-    expect(boss.body.setVelocity).toHaveBeenCalledWith(-180, -150);
+    expect(boss.body.setVelocity).toHaveBeenCalledWith(-150, -130);
     expect(onDefeated).not.toHaveBeenCalled();
 
     // Hit 3: defeats boss for 1000 points and emits boss:defeated
@@ -159,24 +159,14 @@ describe('custom enemies (Levels 2–4)', () => {
     expect(onDefeated).toHaveBeenCalledWith({ points: 1000, x: 300, y: 240 });
   });
 
-  it('GangBoss loses footing and emits boss:defeated cleanly when falling off the cliff', () => {
+  it('GangBoss stops at cliff edges instead of falling off', () => {
     const scene = makeMockScene();
+    (scene as any).player = { x: 100, y: 240, dead: false };
     (scene as any).level = { heightPx: 544, isSolidAt: () => false };
-    const boss = createEntity(scene, { type: 'enemy.boss', x: 92 * 32, y: 400 }) as unknown as GangBoss;
-    const onDefeated = vi.fn();
-    bus.on('boss:defeated', onDefeated);
+    const boss = createEntity(scene, { type: 'enemy.boss', x: 300, y: 240 }) as unknown as GangBoss;
 
-    boss.startCliffFall(1);
-    expect(boss.fallingOffCliff).toBe(true);
-    expect(boss.body.checkCollision.none).toBe(true);
-    expect(boss.body.setAllowGravity).toHaveBeenCalledWith(true);
-
-    // Simulate falling past the bottom of the level
-    boss.y = 600;
     (boss as any).tick(2000, 16);
-    expect(boss.alive).toBe(false);
-    expect(boss.hp).toBe(0);
-    expect(onDefeated).toHaveBeenCalledOnce();
-    expect(onDefeated).toHaveBeenCalledWith({ points: 1000, x: 92 * 32, y: 600 });
+    expect(boss.alive).toBe(true);
+    expect(boss.setVelocityX).toHaveBeenCalledWith(0);
   });
 });

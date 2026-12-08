@@ -1,27 +1,23 @@
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
 import { Enemy } from '@/entities/Enemy';
-import { gameState } from '@/systems/GameState';
 import type { GameScene } from '@/scenes/GameScene';
 
 /**
  * Level 4 boss ("Boro Bhai"): taller Dhaka gangster boss in cream panjabi,
  * gold chain, sunglasses, and checkered lungi.
  *
- * Defeatable either by:
- *  - 3 stomps (`hp = 3`), OR
- *  - Triggering him near the cliff edge so he loses footing and tumbles off
- *    the cliff (emitting `boss:defeated` and awarding 1000 points with zero softlocks).
+ * Stays firmly on his arena road (never walks or falls off cliffs), chases the
+ * hero within his platform bounds, and takes 3 stomps (`hp = 3`) to defeat for
+ * 1000 points (emitting `boss:defeated` on EventBus).
  */
 export class GangBoss extends Enemy {
   hp = 3;
   readonly maxHp = 3;
-  fallingOffCliff = false;
 
-  private dir = 1;
+  private dir = -1;
   private hurtUntil = 0;
   private stunUntil = 0;
-  private triggered = false;
 
   constructor(scene: GameScene, x: number, y: number) {
     super(scene, x, y, TEX.boss, 0);
@@ -34,17 +30,22 @@ export class GangBoss extends Enemy {
   }
 
   override onStomp(fromX: number, time = 0): boolean {
-    if (!this.alive || this.fallingOffCliff) return false;
+    if (!this.alive) return false;
     if (time < this.hurtUntil) return false;
 
     this.hp = Math.max(0, this.hp - 1);
     this.hurtUntil = time + 360;
     this.stunUntil = time + 260;
-    this.triggered = true;
 
     if (this.hp > 0) {
       const away = this.x < fromX ? -1 : 1;
-      this.body.setVelocity(away * 180, -150);
+      const scene = this.scene as GameScene;
+      const level = scene.level;
+      const knockX =
+        level && !level.isSolidAt(this.x + away * (this.body.halfWidth + 24), this.body.bottom + 6)
+          ? 0
+          : away * 150;
+      this.body.setVelocity(knockX, -130);
       this.setTint(0xff4444);
 
       this.scene.time?.delayedCall(220, () => {
@@ -68,74 +69,50 @@ export class GangBoss extends Enemy {
     return true;
   }
 
-  /** Trigger cliff-fall physics when Boro Bhai loses his footing at the edge. */
-  startCliffFall(fallDir = 1): void {
-    if (!this.alive || this.fallingOffCliff) return;
-    this.fallingOffCliff = true;
-    this.body.checkCollision.none = true;
-    this.body.setAllowGravity(true);
-    this.body.setVelocity(fallDir * 95, -135);
-    this.setTint(0xff8a65);
-  }
-
-  protected tick(time: number, delta: number): void {
+  protected tick(time: number, _delta: number): void {
     const scene = this.scene as GameScene;
     const level = scene.level;
 
-    if (this.fallingOffCliff) {
-      this.angle += (delta / 1000) * 280 * (this.dir >= 0 ? 1 : -1);
-      const bottomLimit = (level?.heightPx ?? 544) + 32;
-      if (this.y > bottomLimit) {
-        this.alive = false;
-        this.hp = 0;
-        gameState.addScore(this.points);
-        bus.emit('boss:defeated', { points: this.points, x: this.x, y: this.y });
-        bus.emit('toast', { text: 'BORO BHAI FELL OFF THE CLIFF! +1000 PTS' });
-        this.destroy();
+    // Even during brief knockback stun, stop horizontal drift at platform edges
+    if (time < this.stunUntil) {
+      if (level) {
+        const vx = this.body.velocity?.x ?? 0;
+        const moveDir = vx >= 0 ? 1 : -1;
+        if (!level.isSolidAt(this.x + moveDir * (this.body.halfWidth + 8), this.body.bottom + 6)) {
+          this.setVelocityX(0);
+        }
       }
       return;
     }
-
-    if (time < this.stunUntil) return;
 
     if (this.body.blocked.left) this.dir = 1;
     if (this.body.blocked.right) this.dir = -1;
 
     const player = scene.player;
     const dx = player && !player.dead ? player.x - this.x : Infinity;
+    const chasing = Math.abs(dx) <= 460;
 
-    // Trigger when the hero reaches his cliff section
-    if (!this.triggered && Math.abs(dx) <= 260) {
-      this.triggered = true;
-      // Lunge/stumble toward the cliff edge on the right when approached
-      this.dir = 1;
+    if (chasing && Math.abs(dx) > 14) {
+      this.dir = dx < 0 ? -1 : 1;
     }
 
-    if (this.triggered && level) {
-      const aheadX = this.x + this.dir * (this.body.halfWidth + 4);
+    // Strict ledge check so Boro Bhai NEVER walks or falls off the cliff
+    if (level) {
+      const aheadX = this.x + this.dir * (this.body.halfWidth + 10);
       const footY = this.body.bottom + 6;
-      const noFloorAhead = !level.isSolidAt(aheadX, footY);
-      const noFloorUnder = !level.isSolidAt(this.x, footY);
-
-      if (noFloorUnder || (this.body.blocked.down && noFloorAhead)) {
-        this.startCliffFall(this.dir);
-        return;
+      if (!level.isSolidAt(aheadX, footY)) {
+        if (chasing) {
+          this.setVelocityX(0);
+          this.setFlipX(this.dir > 0);
+          return;
+        }
+        this.dir *= -1;
       }
-
-      const enragedBoost = (this.maxHp - this.hp) * 24;
-      this.setVelocityX(this.dir * (this.speed + 24 + enragedBoost));
-      this.setFlipX(this.dir > 0);
-      return;
     }
 
-    // Idle pacing before the hero arrives
-    if (level && this.body.blocked.down) {
-      const aheadX = this.x + this.dir * (this.body.halfWidth + 4);
-      const footY = this.body.bottom + 4;
-      if (!level.isSolidAt(aheadX, footY)) this.dir *= -1;
-    }
-
-    this.setVelocityX(this.dir * 38);
+    const enragedBoost = (this.maxHp - this.hp) * 24;
+    const moveSpeed = (chasing ? this.speed + 16 : this.speed) + enragedBoost;
+    this.setVelocityX(this.dir * moveSpeed);
     this.setFlipX(this.dir > 0);
   }
 }

@@ -41,6 +41,15 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private dropUntil = 0;
   private facing = 1;
   private animPrefix = 'player';
+  private wasGrounded = false;
+  private justLanded = false;
+  private justDashed = false;
+  private dashReadyAt = 0;
+  private dashUntil = 0;
+
+  readonly dashCooldownMs = 900;
+  readonly dashDurationMs = 140;
+  readonly dashSpeed = 520;
 
   constructor(scene: Phaser.Scene, x: number, y: number, spec: PlayerSpec) {
     super(scene, x, y, spec.texture, spec.anims.idle[0] ?? 0);
@@ -68,6 +77,25 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   /** True while the player is dropping through one-way platforms. */
   isDropping(time: number): boolean {
     return time < this.dropUntil;
+  }
+
+  /** 1 when dash is ready, 0..1 while recharging. */
+  getDashReadyRatio(time: number): number {
+    if (time >= this.dashReadyAt) return 1;
+    const remaining = this.dashReadyAt - time;
+    return Math.max(0, Math.min(1, 1 - remaining / this.dashCooldownMs));
+  }
+
+  consumeJustLanded(): boolean {
+    if (!this.justLanded) return false;
+    this.justLanded = false;
+    return true;
+  }
+
+  consumeJustDashed(): boolean {
+    if (!this.justDashed) return false;
+    this.justDashed = false;
+    return true;
   }
 
   /** Switch the hero's visual outfit strip without altering the 8-frame contract or hitbox. */
@@ -100,6 +128,26 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
 
     const onGround = this.body.blocked.down;
+    if (onGround && !this.wasGrounded) {
+      this.justLanded = true;
+    }
+    this.wasGrounded = onGround;
+
+    // --- quick dash (Shift / K / X) -------------------------------------
+    if (input.consumeDash() && time >= this.dashReadyAt) {
+      this.dashReadyAt = time + this.dashCooldownMs;
+      this.dashUntil = time + this.dashDurationMs;
+      this.justDashed = true;
+      this.body.setVelocity(this.facing * this.dashSpeed, 0);
+    }
+
+    if (time < this.dashUntil) {
+      this.body.setMaxVelocity(this.dashSpeed, TUNING.maxFall);
+      this.body.setVelocity(this.facing * this.dashSpeed, 0);
+      this.play(this.animKey('run'), true);
+      this.setAlpha(this.isInvulnerable(time) ? 0.45 + 0.25 * Math.sin(time / 55) : 1);
+      return;
+    }
 
     // Terminal velocity is enforced here so the tuning panel can change it.
     this.body.setMaxVelocity(TUNING.maxRun * 2.2, TUNING.maxFall);
@@ -170,6 +218,20 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     const dirX = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     const dirY = (input.down ? 1 : 0) - (input.jumpHeld ? 1 : 0);
+
+    if (input.consumeDash() && time >= this.dashReadyAt) {
+      this.dashReadyAt = time + this.dashCooldownMs;
+      this.dashUntil = time + this.dashDurationMs;
+      this.justDashed = true;
+    }
+
+    if (time < this.dashUntil) {
+      this.body.setMaxVelocity(390, 240);
+      this.body.setVelocityX((dirX || this.facing) * 390);
+      this.play(this.animKey('run'), true);
+      this.setAlpha(this.isInvulnerable(time) ? 0.45 + 0.25 * Math.sin(time / 55) : 1);
+      return;
+    }
 
     if (input.down) this.dropUntil = time + 220;
 

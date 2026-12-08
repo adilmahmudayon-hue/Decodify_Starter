@@ -12,8 +12,10 @@
  *   3. never await a model call inside the game loop.
  */
 
+declare const __DECODIFY_LLM_MODEL__: string | undefined;
+
 const DEFAULT_BASE_URL = '/llm/v1';
-const DEFAULT_MODEL = 'auto';
+const DEFAULT_MODEL = 'openrouter/auto';
 const REQUEST_TIMEOUT_MS = 25_000;
 
 export interface AiConfig {
@@ -26,6 +28,8 @@ export interface AskOptions {
   /** Extra system instructions prepended to the prompt. */
   system?: string;
   temperature?: number;
+  /** Optional per-request timeout in ms (defaults to 25s). */
+  timeoutMs?: number;
 }
 
 interface ChatMessage {
@@ -43,10 +47,14 @@ function env(key: string): string | undefined {
 }
 
 export function aiConfig(): AiConfig {
+  const proxyModel =
+    typeof __DECODIFY_LLM_MODEL__ === 'string' && __DECODIFY_LLM_MODEL__.length > 0
+      ? __DECODIFY_LLM_MODEL__
+      : undefined;
   return {
     baseUrl: env('VITE_AI_BASE_URL') ?? DEFAULT_BASE_URL,
     apiKey: env('VITE_AI_API_KEY') ?? '',
-    model: env('VITE_AI_MODEL') ?? DEFAULT_MODEL,
+    model: env('VITE_AI_MODEL') ?? proxyModel ?? DEFAULT_MODEL,
   };
 }
 
@@ -57,7 +65,8 @@ export function aiConfig(): AiConfig {
 export async function ask(prompt: string, options: AskOptions = {}): Promise<string | null> {
   const { baseUrl, apiKey, model } = aiConfig();
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timeoutMs = options.timeoutMs ?? REQUEST_TIMEOUT_MS;
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
   const messages: ChatMessage[] = [];
   if (options.system) messages.push({ role: 'system', content: options.system });

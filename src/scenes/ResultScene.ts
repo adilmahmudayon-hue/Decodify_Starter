@@ -5,6 +5,7 @@ import { createBackground } from '@/core/background';
 import { bus } from '@/core/EventBus';
 import { getLevel, nextLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
+import { input } from '@/systems/InputManager';
 import { save } from '@/systems/SaveManager';
 import { Button } from '@/ui/Button';
 import type { RunResult } from '@/types';
@@ -12,6 +13,7 @@ import type { RunResult } from '@/types';
 /** End-of-level / game-over screen. */
 export class ResultScene extends Phaser.Scene {
   private result!: RunResult;
+  private transitioning = false;
 
   constructor() {
     super(SCENES.RESULT);
@@ -19,6 +21,11 @@ export class ResultScene extends Phaser.Scene {
 
   create(data: RunResult): void {
     this.result = data;
+    this.transitioning = false;
+    this.cameras.main.fadeIn(220, 12, 10, 28);
+    this.events.once('shutdown', () => {
+      this.cameras?.main?.off(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE);
+    });
     const viewW = this.scale.width || GAME.WIDTH;
     const viewH = this.scale.height || GAME.HEIGHT;
     const centerX = viewW / 2;
@@ -173,19 +180,31 @@ export class ResultScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-R', () => this.retry());
   }
 
+  private transitionTo(action: () => void): void {
+    if (this.transitioning) return;
+    this.transitioning = true;
+    input.clearTransient();
+    this.cameras.main.fadeEffect.reset();
+    this.cameras.main.fadeOut(200, 12, 10, 28);
+    this.time.delayedCall(210, action);
+  }
+
   private startNext(levelId: string): void {
-    gameState.startLevel(levelId);
-    this.scene.start(SCENES.GAME, { levelId });
+    this.transitionTo(() => this.scene.start(SCENES.GAME, { levelId }));
   }
 
   private retry(): void {
-    gameState.startRun(this.result.levelId);
-    this.scene.start(SCENES.GAME, { levelId: this.result.levelId });
+    this.transitionTo(() => {
+      gameState.startRun(this.result.levelId);
+      this.scene.start(SCENES.GAME, { levelId: this.result.levelId });
+    });
   }
 
   private toSelect(): void {
-    bus.emit('toast', { text: '' });
-    gameState.reset();
-    this.scene.start(SCENES.LEVEL_SELECT);
+    this.transitionTo(() => {
+      bus.emit('toast', { text: '' });
+      gameState.reset();
+      this.scene.start(SCENES.LEVEL_SELECT);
+    });
   }
 }

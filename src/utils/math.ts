@@ -22,6 +22,11 @@ export function tileCenter(tile: number, tileSize: number): number {
   return tile * tileSize + tileSize / 2;
 }
 
+/** True once the player reaches or crosses the level's vertical finish line. */
+export function hasCrossedFinishLine(playerX: number, finishX: number): boolean {
+  return playerX >= finishX;
+}
+
 /** Deterministic pseudo-random generator, so generated art is stable. */
 export function seededRandom(seed: number): () => number {
   let state = seed >>> 0;

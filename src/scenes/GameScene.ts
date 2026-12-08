@@ -1,9 +1,19 @@
 import Phaser from 'phaser';
+import { refreshNpcDialogue } from '@/ai/dialogue';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { TUNING } from '@/config/physics';
 import { resolveTheme } from '@/config/theme';
 import { createBackground } from '@/core/background';
 import { bus } from '@/core/EventBus';
+import {
+  AUDIO,
+  applyMute,
+  levelMusicKey,
+  playLevelMusic,
+  playSfx,
+  stopLevelMusic,
+  toggleMute,
+} from '@/core/sfx';
 import { TEX } from '@/core/textures';
 import { createPlayer } from '@/content/player';
 import type { Checkpoint } from '@/entities/Checkpoint';
@@ -19,6 +29,7 @@ import { input } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
 import { save } from '@/systems/SaveManager';
 import { TuningPanel } from '@/ui/TuningPanel';
+import { hasCrossedFinishLine } from '@/utils/math';
 import type { LevelDef, RunResult } from '@/types';
 
 export interface WorldGroups {
@@ -50,6 +61,8 @@ export class GameScene extends Phaser.Scene {
 
   private finished = false;
   private dying = false;
+  private sceneAlive = true;
+  private lastDashRatio = -1;
   private tuning?: TuningPanel;
   /** Last-seen platform positions, so we can compute their per-frame motion. */
   private platformPrev = new Map<MovingPlatform, { x: number; y: number }>();
@@ -69,9 +82,14 @@ export class GameScene extends Phaser.Scene {
     this.levelDef = def;
     this.finished = false;
     this.dying = false;
+    this.sceneAlive = true;
+    this.lastDashRatio = -1;
     this.platformPrev.clear();
-    gameState.startLevel(def.id);
+    const gainedBonusHeart = gameState.startLevel(def.id);
     input.clearTransient();
+
+    applyMute(this);
+    playLevelMusic(this, levelMusicKey(def.id));
 
     this.physics.world.gravity.y = TUNING.gravity;
 
@@ -90,6 +108,7 @@ export class GameScene extends Phaser.Scene {
 
     this.level = new LevelManager(this, def);
     this.level.build();
+    this.drawFinishLineMarker();
 
     const savedCheckpoint = gameState.getCheckpoint(def.id);
     const spawn = savedCheckpoint ?? this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
@@ -114,9 +133,21 @@ export class GameScene extends Phaser.Scene {
       score: gameState.score,
     });
 
+    if (gainedBonusHeart) {
+      this.time.delayedCall(650, () => {
+        bus.emit('toast', { text: '+1 Bonus ♥ Earned from Previous Level!' });
+        this.burst(this.player.x, this.player.y - 16, 0xff5c8d, 10);
+      });
+    }
+
     this.bindKeys();
 
+    // Non-blocking AI dialogue refresh (falls back silently to authored JSON lines).
+    void this.requestDynamicNpcDialogue();
+
     this.events.once('shutdown', () => {
+      this.sceneAlive = false;
+      this.cameras?.main?.off(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE);
       this.scene.stop(SCENES.HUD);
       this.tuning?.destroy();
       this.tuning = undefined;
@@ -135,7 +166,27 @@ export class GameScene extends Phaser.Scene {
     this.carryRiders();
     this.checkCrossedCheckpoints();
 
-    if (this.player.y > this.level.heightPx + 120) this.killPlayer();
+    // Subtle landing & dash juice bursts + HUD dash meter sync
+    if (this.player.consumeJustLanded()) {
+      this.burst(this.player.x, this.player.body.bottom, 0xe8e4ff, 4);
+    }
+    if (this.player.consumeJustDashed()) {
+      this.burst(this.player.x, this.player.y, 0x5ef2ff, 8);
+      this.cameras.main.shake(50, 0.0025);
+    }
+    const dashRatio = Math.round(this.player.getDashReadyRatio(time) * 20) / 20;
+    if (dashRatio !== this.lastDashRatio) {
+      this.lastDashRatio = dashRatio;
+      bus.emit('dash:changed', { readyRatio: dashRatio });
+    }
+
+    // Crossing the level's vertical finish line completes the stage immediately.
+    if (this.level.goal && hasCrossedFinishLine(this.player.x, this.level.goal.x)) {
+      this.completeLevel();
+      return;
+    }
+
+    if (this.player.y > this.level.heightPx + 120) this.killPlayer('fall');
   }
 
   /* ------------------------------------------------------------- setup */
@@ -146,7 +197,7 @@ export class GameScene extends Phaser.Scene {
     cam.setBounds(0, 0, this.level.widthPx, Math.max(this.level.heightPx, viewH));
     cam.startFollow(this.player, true, 0.14, 0.14);
     cam.setDeadzone(150, 90);
-    cam.fadeIn(220, 0, 0, 0);
+    cam.fadeIn(240, 12, 10, 28);
   }
 
   private setupCollisions(): void {
@@ -178,7 +229,7 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.physics.add.overlap(this.player, this.groups.hazards, () => {
-      this.killPlayer();
+      this.killPlayer('hazard');
     });
 
     this.physics.add.overlap(this.player, this.groups.springs, (_p, object) => {
@@ -209,6 +260,10 @@ export class GameScene extends Phaser.Scene {
       if (!this.tuning) this.tuning = new TuningPanel(this);
       this.tuning.toggle();
     });
+    this.input.keyboard?.on('keydown-M', () => {
+      const muted = toggleMute(this);
+      bus.emit('toast', { text: muted ? 'Audio Muted (M)' : 'Audio Unmuted (M)' });
+    });
   }
 
   /* ------------------------------------------------------- interaction */
@@ -238,7 +293,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private handleEnemy(enemy: Enemy): void {
-    if (!enemy.alive) return;
+    if (!enemy.alive || this.finished || this.dying) return;
 
     const player = this.player;
     const minStompVy = player.swimMode ? 10 : 40;
@@ -247,14 +302,15 @@ export class GameScene extends Phaser.Scene {
 
     if (stomping) {
       player.bounce(player.swimMode ? 240 : undefined);
+      playSfx(this, AUDIO.stomp);
       const defeated = enemy.onStomp(player.x, this.time.now);
       if (defeated) {
         gameState.addScore(enemy.points);
         this.burst(enemy.x, enemy.y, 0x9a6cff, 8);
-        this.cameras.main.shake(70, 0.0035);
+        this.cameras.main.shake(75, 0.004);
       } else {
         this.burst(enemy.x, enemy.y - 12, 0xff5c5c, 6);
-        this.cameras.main.shake(95, 0.005);
+        this.cameras.main.shake(95, 0.0055);
       }
       return;
     }
@@ -265,7 +321,9 @@ export class GameScene extends Phaser.Scene {
   /** Shared damage handler for enemies and sweeping hazards (respects invulnerability). */
   hurtPlayer(fromX: number): boolean {
     if (!this.player.hurt(fromX, this.time.now)) return false;
-    this.burst(this.player.x, this.player.y, 0xff6b6b, 5);
+    playSfx(this, AUDIO.hit);
+    this.burst(this.player.x, this.player.y, 0xff6b6b, 6);
+    this.cameras.main.shake(110, 0.006);
     if (!gameState.loseLife()) this.gameOver();
     return true;
   }
@@ -275,6 +333,22 @@ export class GameScene extends Phaser.Scene {
     if (def.theme === 'gtasunset' || def.id === '1-4') return TEX.heroStreet;
     if (def.theme === 'dusk' || def.id === '1-2') return TEX.heroDusk;
     return TEX.hero;
+  }
+
+  private async requestDynamicNpcDialogue(): Promise<void> {
+    const npcs = this.groups.npcs.getChildren() as Npc[];
+    await refreshNpcDialogue(
+      npcs,
+      {
+        levelId: this.levelDef.id,
+        levelName: this.levelDef.name,
+        theme: this.levelDef.theme ?? 'meadow',
+        lives: gameState.lives,
+        coins: gameState.coins,
+        score: gameState.score,
+      },
+      { isStillActive: () => this.sceneAlive },
+    );
   }
 
   private handleSpring(spring: Spring): void {
@@ -288,12 +362,15 @@ export class GameScene extends Phaser.Scene {
 
   /* ------------------------------------------------------------- state */
 
-  private killPlayer(): void {
+  private killPlayer(reason: 'fall' | 'hazard' = 'hazard'): void {
     if (this.dying || this.finished) return;
     this.dying = true;
 
     this.player.kill();
     const alive = gameState.loseLife();
+    if (alive) {
+      playSfx(this, reason === 'fall' ? AUDIO.fall : AUDIO.hit);
+    }
     this.cameras.main.shake(140, 0.009);
 
     this.time.delayedCall(780, () => {
@@ -304,15 +381,33 @@ export class GameScene extends Phaser.Scene {
 
   private gameOver(): void {
     if (this.finished) return;
-    this.time.delayedCall(120, () => this.finishRun('gameover'));
+    this.finished = true;
+    input.clearTransient();
+    stopLevelMusic();
+    playSfx(this, AUDIO.gameover, { cooldownMs: 1200 });
+
+    this.cameras.main.fadeEffect.reset();
+    this.cameras.main.fadeOut(240, 12, 10, 28);
+    this.time.delayedCall(250, () => {
+      this.finishRun('gameover');
+    });
   }
 
   private completeLevel(): void {
     if (this.finished || this.dying) return;
     this.finished = true;
+    input.clearTransient();
 
-    this.player.body.setVelocity(0, 0);
-    this.player.body.enable = false;
+    stopLevelMusic();
+    playSfx(this, AUDIO.win, { cooldownMs: 1200 });
+
+    // Let the hero glide smoothly through the flag without hitting an invisible wall.
+    this.player.body.setVelocityX(145);
+    if (this.player.swimMode) {
+      this.player.body.setVelocityY(0);
+    }
+
+    gameState.markLevelComplete();
 
     save.recordBest(this.levelDef.id, {
       coins: gameState.levelCoins,
@@ -330,15 +425,19 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.burst(this.player.x, this.player.y - 24, 0x7ef2d0, 18);
-    this.cameras.main.flash(180, 255, 255, 255);
+    this.cameras.main.shake(110, 0.004);
+    this.cameras.main.flash(140, 255, 255, 255);
 
-    this.time.delayedCall(550, () => this.finishRun('complete'));
+    this.time.delayedCall(260, () => {
+      this.cameras.main.fadeEffect.reset();
+      this.cameras.main.fadeOut(240, 12, 10, 28);
+      this.time.delayedCall(250, () => {
+        this.finishRun('complete');
+      });
+    });
   }
 
   private finishRun(outcome: RunResult['outcome']): void {
-    if (this.finished && outcome === 'gameover') return;
-    this.finished = true;
-
     const result: RunResult = {
       outcome,
       levelId: this.levelDef.id,
@@ -397,6 +496,19 @@ export class GameScene extends Phaser.Scene {
   }
 
   /* ------------------------------------------------------------ effects */
+
+  /** Draw a subtle vertical dashed finish-line guide above the goal marker. */
+  private drawFinishLineMarker(): void {
+    const goal = this.level.goal;
+    if (!goal) return;
+    const g = this.add.graphics().setDepth(DEPTH.items - 1);
+    for (let y = 16; y < goal.y - 96; y += 20) {
+      g.fillStyle(0xffffff, 0.22);
+      g.fillRect(goal.x - 2, y, 4, 10);
+      g.fillStyle(0xffd84d, 0.25);
+      g.fillRect(goal.x - 2, y + 10, 4, 6);
+    }
+  }
 
   private burst(x: number, y: number, tint: number, quantity: number): void {
     const emitter = this.add.particles(x, y, TEX.particle, {

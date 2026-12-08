@@ -5,6 +5,7 @@ import { createBackground } from '@/core/background';
 import { WORLDS, type World } from '@/levels/worlds';
 import { save } from '@/systems/SaveManager';
 import { gameState } from '@/systems/GameState';
+import { input } from '@/systems/InputManager';
 import type { LevelDef } from '@/types';
 
 interface Card {
@@ -22,6 +23,7 @@ interface Card {
 export class LevelSelectScene extends Phaser.Scene {
   private cards: Card[] = [];
   private selected = 0;
+  private transitioning = false;
 
   constructor() {
     super(SCENES.LEVEL_SELECT);
@@ -29,6 +31,11 @@ export class LevelSelectScene extends Phaser.Scene {
 
   create(): void {
     this.cards = [];
+    this.transitioning = false;
+    this.cameras.main.fadeIn(220, 12, 10, 28);
+    this.events.once('shutdown', () => {
+      this.cameras?.main?.off(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE);
+    });
     const viewW = this.scale.width || GAME.WIDTH;
     const viewH = this.scale.height || GAME.HEIGHT;
     const centerX = viewW / 2;
@@ -115,16 +122,30 @@ export class LevelSelectScene extends Phaser.Scene {
 
     this.select(0);
 
-    this.input.keyboard?.on('keydown-LEFT', () => this.move(-1));
-    this.input.keyboard?.on('keydown-RIGHT', () => this.move(1));
+    this.input.keyboard?.on('keydown-LEFT', () => {
+      if (!this.transitioning) this.move(-1);
+    });
+    this.input.keyboard?.on('keydown-RIGHT', () => {
+      if (!this.transitioning) this.move(1);
+    });
     this.input.keyboard?.on('keydown-ENTER', () => this.startSelected());
     this.input.keyboard?.on('keydown-SPACE', () => this.startSelected());
     this.input.keyboard?.on('keydown-U', () => {
+      if (this.transitioning) return;
       save.unlockAll(WORLDS.flatMap((w) => w.levels.map((l) => l.id)));
       this.scene.restart();
     });
-    this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SCENES.TITLE));
+    this.input.keyboard?.on('keydown-ESC', () => {
+      if (this.transitioning) return;
+      this.transitioning = true;
+      this.cameras.main.fadeEffect.reset();
+      this.cameras.main.fadeOut(180, 12, 10, 28);
+      this.time.delayedCall(190, () => {
+        this.scene.start(SCENES.TITLE);
+      });
+    });
     this.input.keyboard?.on('keydown', (event: KeyboardEvent) => {
+      if (this.transitioning) return;
       const match = /^Digit([1-9])$/.exec(event.code);
       if (!match) return;
       const index = Number(match[1]) - 1;
@@ -277,6 +298,7 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   private startSelected(): void {
+    if (this.transitioning) return;
     const card = this.cards[this.selected];
     if (!card) return;
 
@@ -285,7 +307,13 @@ export class LevelSelectScene extends Phaser.Scene {
       return;
     }
 
-    gameState.startRun(card.level.id);
-    this.scene.start(SCENES.GAME, { levelId: card.level.id });
+    this.transitioning = true;
+    input.clearTransient();
+    this.cameras.main.fadeEffect.reset();
+    this.cameras.main.fadeOut(200, 12, 10, 28);
+    this.time.delayedCall(210, () => {
+      gameState.startRun(card.level.id);
+      this.scene.start(SCENES.GAME, { levelId: card.level.id });
+    });
   }
 }
