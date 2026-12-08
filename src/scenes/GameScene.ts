@@ -134,7 +134,8 @@ export class GameScene extends Phaser.Scene {
 
   private setupCamera(): void {
     const cam = this.cameras.main;
-    cam.setBounds(0, 0, this.level.widthPx, Math.max(this.level.heightPx, GAME.HEIGHT));
+    const viewH = this.scale.height || GAME.HEIGHT;
+    cam.setBounds(0, 0, this.level.widthPx, Math.max(this.level.heightPx, viewH));
     cam.startFollow(this.player, true, 0.14, 0.14);
     cam.setDeadzone(150, 90);
     cam.fadeIn(220, 0, 0, 0);
@@ -142,7 +143,13 @@ export class GameScene extends Phaser.Scene {
 
   private setupCollisions(): void {
     this.physics.add.collider(this.player, this.level.solids);
-    this.physics.add.collider(this.player, this.level.oneways);
+    // One-way platforms are skipped while the player holds Down to drop through.
+    this.physics.add.collider(
+      this.player,
+      this.level.oneways,
+      undefined,
+      () => !this.player.isDropping(this.time.now),
+    );
     this.physics.add.collider(this.player, this.groups.platforms);
 
     this.physics.add.collider(this.groups.enemies, this.level.solids);

@@ -49,15 +49,21 @@ export interface LevelDef {
   hint?: string;
 }
 
-export type ThemeName = 'meadow' | 'cave' | 'dusk';
+export type ThemeName = 'meadow' | 'cave' | 'dusk' | 'pixelstreet' | 'pixelnight';
 
-/** Theme colours + which tile textures to draw. */
+/** Theme colours + optional layered pixel-art backdrop palette. */
 export interface Theme {
   sky: number;
   hillFar: number;
   hillNear: number;
   cloud: number;
   accent: number;
+  style?: 'classic' | 'pixelstreet' | 'pixelnight';
+  skyTop?: number;
+  skyMid?: number;
+  skyHorizon?: number;
+  cloudShade?: number;
+  accentAlt?: number;
 }
 
 /** Payloads for the global event bus. Add your own events here. */

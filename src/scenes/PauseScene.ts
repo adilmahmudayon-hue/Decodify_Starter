@@ -15,36 +15,64 @@ export class PauseScene extends Phaser.Scene {
     this.levelId = data.levelId ?? '1-1';
     input.clearTransient();
 
+    const viewW = this.scale.width || GAME.WIDTH;
+    const viewH = this.scale.height || GAME.HEIGHT;
+    const centerX = viewW / 2;
+    const centerY = viewH / 2;
+
     this.add
-      .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, 0x05080d, 0.72)
+      .rectangle(0, 0, viewW, viewH, 0x0b0820, 0.72)
       .setOrigin(0)
       .setScrollFactor(0)
+      .setDepth(DEPTH.overlay - 2);
+
+    // Framed arcade modal panel
+    const panelW = 390;
+    const panelH = 368;
+    this.add
+      .rectangle(centerX, centerY + 6, panelW + 4, panelH + 4, 0x09061a, 0.8)
+      .setOrigin(0.5)
       .setDepth(DEPTH.overlay - 1);
 
     this.add
-      .text(GAME.WIDTH / 2, 132, 'PAUSED', {
+      .rectangle(centerX, centerY, panelW, panelH, 0x1a1538, 0.96)
+      .setOrigin(0.5)
+      .setStrokeStyle(3, 0xffd84d, 0.92)
+      .setDepth(DEPTH.overlay - 1);
+
+    this.add
+      .rectangle(centerX, centerY - panelH / 2 + 5, panelW - 6, 8, 0xe84a7f, 1)
+      .setOrigin(0.5)
+      .setDepth(DEPTH.overlay - 1);
+
+    this.add
+      .text(centerX, centerY - 122, 'PAUSED', {
         fontFamily: GAME.FONT,
-        fontSize: '52px',
+        fontSize: '46px',
         fontStyle: 'bold',
         color: '#ffffff',
-        stroke: '#0b1220',
+        stroke: '#120d26',
         strokeThickness: 8,
       })
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
-    new Button(this, GAME.WIDTH / 2, 232, 'Resume', {
+    new Button(this, centerX, centerY - 40, '▶  Resume', {
       primary: true,
       onClick: () => this.resume(),
     });
-    new Button(this, GAME.WIDTH / 2, 292, 'Restart level', { onClick: () => this.restart() });
-    new Button(this, GAME.WIDTH / 2, 352, 'Quit to level select', { onClick: () => this.quit() });
+    new Button(this, centerX, centerY + 24, '↻  Restart Stage', {
+      onClick: () => this.restart(),
+    });
+    new Button(this, centerX, centerY + 88, '←  Stage Select', {
+      onClick: () => this.quit(),
+    });
 
     this.add
-      .text(GAME.WIDTH / 2, 424, 'ESC / P  resume      R  restart      Q  quit', {
+      .text(centerX, centerY + 148, 'ESC / P  resume   ·   R  restart   ·   Q  quit', {
         fontFamily: GAME.MONO,
-        fontSize: '13px',
-        color: '#c9d6e8',
+        fontSize: '12px',
+        color: '#b8c4e8',
       })
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);

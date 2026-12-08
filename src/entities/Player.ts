@@ -37,6 +37,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private buffer = 0;
   private jumpCutDone = true;
   private invulnUntil = 0;
+  private dropUntil = 0;
   private facing = 1;
 
   constructor(scene: Phaser.Scene, x: number, y: number, spec: PlayerSpec) {
@@ -62,6 +63,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return time < this.invulnUntil;
   }
 
+  /** True while the player is dropping through one-way platforms. */
+  isDropping(time: number): boolean {
+    return time < this.dropUntil;
+  }
+
   override update(time: number, delta: number): void {
     if (this.dead) return;
 
@@ -75,6 +81,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.coyote = onGround ? TUNING.coyoteMs : Math.max(0, this.coyote - delta);
     if (input.consumeJump()) this.buffer = TUNING.jumpBufferMs;
     else this.buffer = Math.max(0, this.buffer - delta);
+
+    // --- drop through one-way platforms ---------------------------------
+    // Holding down while grounded ignores one-way platforms for a moment,
+    // long enough to fall clear of the platform's top face.
+    if (input.down && onGround) this.dropUntil = time + 220;
 
     // --- horizontal movement -------------------------------------------
     const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);

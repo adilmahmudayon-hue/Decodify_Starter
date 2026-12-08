@@ -8,9 +8,7 @@ import { TouchControls } from '@/ui/TouchControls';
 
 /**
  * Heads-up display, running as a parallel scene above the game.
- *
- * It listens to the event bus rather than reaching into GameScene. That keeps
- * the HUD replaceable: delete this file and the game still runs.
+ * Uses floating 16-bit arcade pills anchored to the full viewport edges.
  */
 export class HudScene extends Phaser.Scene {
   private coinsText!: Phaser.GameObjects.Text;
@@ -26,62 +24,118 @@ export class HudScene extends Phaser.Scene {
   }
 
   create(data: { levelId?: string }): void {
+    const viewW = this.scale.width || GAME.WIDTH;
+    const viewH = this.scale.height || GAME.HEIGHT;
+
     this.levelId = data.levelId ?? gameState.currentLevelId;
     const level = getLevel(this.levelId);
 
+    // Top-left stats pill (coins + score)
+    const leftPillW = 244;
     this.add
-      .rectangle(0, 0, GAME.WIDTH, 54, 0x0b1220, 0.5)
-      .setOrigin(0)
+      .rectangle(16 + leftPillW / 2, 28, leftPillW, 38, 0x161133, 0.84)
+      .setOrigin(0.5)
+      .setStrokeStyle(2, 0x7c6bd6, 0.8)
       .setScrollFactor(0)
       .setDepth(DEPTH.hud - 1);
 
-    this.add.image(30, 27, TEX.coin).setScrollFactor(0).setDepth(DEPTH.hud);
+    this.add.image(38, 28, TEX.coin).setScrollFactor(0).setDepth(DEPTH.hud);
 
     this.coinsText = this.add
-      .text(48, 27, '', { fontFamily: GAME.FONT, fontSize: '18px', color: '#ffe9a8' })
+      .text(56, 28, '', {
+        fontFamily: GAME.FONT,
+        fontSize: '18px',
+        fontStyle: 'bold',
+        color: '#ffd84d',
+        stroke: '#151030',
+        strokeThickness: 3,
+      })
       .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud);
 
     this.scoreText = this.add
-      .text(136, 27, '', { fontFamily: GAME.MONO, fontSize: '14px', color: '#dbe7ff' })
+      .text(112, 28, '', {
+        fontFamily: GAME.MONO,
+        fontSize: '13px',
+        fontStyle: 'bold',
+        color: '#eaf1ff',
+      })
       .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud);
 
+    // Top-center stage pill
+    const stageTitle = level ? `${level.id}  ·  ${level.name}` : this.levelId;
+    const centerPillW = Math.max(196, Math.min(340, stageTitle.length * 10 + 44));
     this.add
-      .text(GAME.WIDTH / 2, 16, level?.name ?? '', {
+      .rectangle(viewW / 2, 28, centerPillW, 36, 0x161133, 0.82)
+      .setOrigin(0.5)
+      .setStrokeStyle(2, 0xffd84d, 0.75)
+      .setScrollFactor(0)
+      .setDepth(DEPTH.hud - 1);
+
+    this.add
+      .text(viewW / 2, 28, stageTitle, {
         fontFamily: GAME.FONT,
-        fontSize: '17px',
+        fontSize: '15px',
+        fontStyle: 'bold',
         color: '#ffffff',
+        stroke: '#151030',
+        strokeThickness: 3,
       })
-      .setOrigin(0.5, 0)
-      .setDepth(DEPTH.hud)
-      .setShadow(0, 2, '#00000088', 3);
+      .setOrigin(0.5)
+      .setDepth(DEPTH.hud);
+
+    // Top-right lives + pause pill
+    const rightPillW = 148;
+    this.add
+      .rectangle(viewW - 16 - rightPillW / 2, 28, rightPillW, 38, 0x161133, 0.84)
+      .setOrigin(0.5)
+      .setStrokeStyle(2, 0xe84a7f, 0.8)
+      .setScrollFactor(0)
+      .setDepth(DEPTH.hud - 1);
 
     this.livesText = this.add
-      .text(GAME.WIDTH - 62, 27, '', { fontFamily: GAME.FONT, fontSize: '20px', color: '#ff8ba5' })
+      .text(viewW - 66, 28, '', {
+        fontFamily: GAME.FONT,
+        fontSize: '21px',
+        color: '#ff5c8d',
+        stroke: '#151030',
+        strokeThickness: 3,
+      })
       .setOrigin(1, 0.5)
       .setDepth(DEPTH.hud);
 
+    const pauseBtn = this.add
+      .rectangle(viewW - 36, 28, 30, 26, 0x2b2359, 0.95)
+      .setOrigin(0.5)
+      .setStrokeStyle(1, 0x9b8ee8, 0.85)
+      .setScrollFactor(0)
+      .setDepth(DEPTH.hud)
+      .setInteractive({ useHandCursor: true });
+
     this.add
-      .text(GAME.WIDTH - 24, 27, '❚❚', {
+      .text(viewW - 36, 28, '❚❚', {
         fontFamily: GAME.MONO,
-        fontSize: '16px',
+        fontSize: '13px',
         color: '#ffffff',
       })
       .setOrigin(0.5)
-      .setDepth(DEPTH.hud)
-      .setInteractive({ useHandCursor: true })
+      .setDepth(DEPTH.hud + 1);
+
+    pauseBtn
+      .on('pointerover', () => pauseBtn.setFillStyle(0xe84a7f))
+      .on('pointerout', () => pauseBtn.setFillStyle(0x2b2359))
       .on('pointerdown', () => this.pauseGame());
 
     this.toast = this.add
-      .text(GAME.WIDTH / 2, GAME.HEIGHT - 74, '', {
+      .text(viewW / 2, viewH - 58, '', {
         fontFamily: GAME.FONT,
-        fontSize: '16px',
+        fontSize: '15px',
         color: '#ffffff',
-        backgroundColor: '#0b1220cc',
-        padding: { x: 14, y: 8 },
+        backgroundColor: '#161133dd',
+        padding: { x: 16, y: 10 },
         align: 'center',
-        wordWrap: { width: 620 },
+        wordWrap: { width: Math.min(viewW - 64, 660) },
       })
       .setOrigin(0.5)
       .setDepth(DEPTH.hud)
@@ -90,9 +144,18 @@ export class HudScene extends Phaser.Scene {
     this.refreshStats();
 
     this.unsubscribers.push(
-      bus.on('coins:changed', () => this.refreshStats()),
-      bus.on('score:changed', () => this.refreshStats()),
-      bus.on('lives:changed', () => this.refreshStats()),
+      bus.on('coins:changed', () => {
+        this.refreshStats();
+        this.pulseText(this.coinsText);
+      }),
+      bus.on('score:changed', () => {
+        this.refreshStats();
+        this.pulseText(this.scoreText);
+      }),
+      bus.on('lives:changed', () => {
+        this.refreshStats();
+        this.pulseText(this.livesText);
+      }),
       bus.on('toast', ({ text }) => this.showToast(text)),
     );
 
@@ -120,8 +183,24 @@ export class HudScene extends Phaser.Scene {
     this.livesText.setText(filled + empty);
   }
 
+  private pulseText(target: Phaser.GameObjects.Text): void {
+    this.tweens.killTweensOf(target);
+    target.setScale(1.18);
+    this.tweens.add({
+      targets: target,
+      scaleX: 1,
+      scaleY: 1,
+      duration: 140,
+      ease: 'Back.easeOut',
+    });
+  }
+
   private showToast(text: string): void {
     this.tweens.killTweensOf(this.toast);
+    if (!text) {
+      this.toast.setAlpha(0);
+      return;
+    }
     this.toast.setText(text).setAlpha(0);
 
     this.tweens.add({

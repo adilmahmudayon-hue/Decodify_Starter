@@ -29,6 +29,32 @@ export const THEMES: Record<ThemeName, Theme> = {
     cloud: 0xf0b8a8,
     accent: 0xe38f5c,
   },
+  pixelstreet: {
+    style: 'pixelstreet',
+    sky: 0x38a8ff,
+    skyTop: 0x0d8cf0,
+    skyMid: 0x38a8ff,
+    skyHorizon: 0xb8eaff,
+    hillFar: 0x6658a6,
+    hillNear: 0x2ca86c,
+    cloud: 0xffffff,
+    cloudShade: 0xb5c2f2,
+    accent: 0xffd84d,
+    accentAlt: 0xe84a7f,
+  },
+  pixelnight: {
+    style: 'pixelnight',
+    sky: 0x1b1e4a,
+    skyTop: 0x0b0d26,
+    skyMid: 0x1e2152,
+    skyHorizon: 0x453573,
+    hillFar: 0x272252,
+    hillNear: 0x1d4d4a,
+    cloud: 0x5e6499,
+    cloudShade: 0x383b66,
+    accent: 0xffd84d,
+    accentAlt: 0x48e5ff,
+  },
 };
 
 export function resolveTheme(name?: string): Theme {

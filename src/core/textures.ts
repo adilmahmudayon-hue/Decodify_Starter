@@ -25,6 +25,8 @@ export const TEX = {
   particle: 'particle',
   tileGrass: 'tile-grass',
   tileDirt: 'tile-dirt',
+  tileStreetTop: 'tile-street-top',
+  tileStreetBrick: 'tile-street-brick',
   tileOneway: 'tile-oneway',
 } as const;
 
@@ -108,6 +110,104 @@ function drawGrassTop(ctx: Ctx): void {
     const x = 3 + i * 8;
     ctx.fillRect(x, 9, 3, 3);
     ctx.fillRect(x + 1, 12, 1, 2);
+  }
+}
+
+function drawStreetBrick(ctx: Ctx): void {
+  const outline = '#23184a';
+  const base = '#6241c7';
+  const mid = '#7652e0';
+  const light = '#9c7dff';
+  const shadow = '#462b9c';
+
+  // Base lavender-purple brick fill
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, 32, 32);
+
+  // Two staggered rows of pixel bricks (top row: 2 bricks, bottom row: offset)
+  const drawBrick = (x: number, y: number, w: number, h: number) => {
+    ctx.fillStyle = mid;
+    ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+    // Lilac top/left bevel highlight
+    ctx.fillStyle = light;
+    ctx.fillRect(x + 1, y + 1, w - 2, 2);
+    ctx.fillRect(x + 1, y + 1, 2, h - 3);
+    // Deep violet bottom/right shadow
+    ctx.fillStyle = shadow;
+    ctx.fillRect(x + 1, y + h - 3, w - 2, 2);
+    ctx.fillRect(x + w - 3, y + 2, 2, h - 3);
+    // Crisp 1px dark indigo mortar outline
+    ctx.fillStyle = outline;
+    ctx.fillRect(x, y, w, 1);
+    ctx.fillRect(x, y + h - 1, w, 1);
+    ctx.fillRect(x, y, 1, h);
+    ctx.fillRect(x + w - 1, y, 1, h);
+  };
+
+  drawBrick(0, 0, 16, 16);
+  drawBrick(16, 0, 16, 16);
+  drawBrick(-8, 16, 16, 16);
+  drawBrick(8, 16, 16, 16);
+  drawBrick(24, 16, 16, 16);
+
+  // Subtle pixel speckles for pavement texture
+  const rand = seededRandom(11);
+  for (let i = 0; i < 6; i++) {
+    const sx = 2 + Math.floor(rand() * 28);
+    const sy = 2 + Math.floor(rand() * 28);
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 255, 255, 0.14)' : 'rgba(24, 15, 56, 0.22)';
+    ctx.fillRect(sx, sy, 2, 1);
+  }
+}
+
+function drawStreetTop(ctx: Ctx): void {
+  drawStreetBrick(ctx);
+
+  const outline = '#23184a';
+  const topSlab = '#8a63f6';
+  const topHighlight = '#cbb8ff';
+  const topShadow = '#5234ad';
+
+  // Crisp pavement curb slab across top 10px
+  ctx.fillStyle = outline;
+  ctx.fillRect(0, 0, 32, 1);
+  ctx.fillRect(0, 10, 32, 1);
+  ctx.fillStyle = topSlab;
+  ctx.fillRect(0, 1, 32, 9);
+  // Bright lilac top highlight strip
+  ctx.fillStyle = topHighlight;
+  ctx.fillRect(0, 1, 32, 3);
+  // Subtle underside lip shadow
+  ctx.fillStyle = topShadow;
+  ctx.fillRect(0, 8, 32, 2);
+  // Vertical curb joint seams
+  ctx.fillStyle = outline;
+  ctx.fillRect(0, 1, 1, 9);
+  ctx.fillRect(15, 1, 1, 9);
+  ctx.fillRect(31, 1, 1, 9);
+
+  // Subtle emerald grass/moss tufts along the curb top
+  const tufts: Array<[number, number, number]> = [
+    [2, 1, 6],
+    [11, 1, 4],
+    [19, 1, 7],
+    [28, 1, 3],
+  ];
+  for (const [tx, ty, tw] of tufts) {
+    // Dark outline underneath tuft
+    ctx.fillStyle = outline;
+    ctx.fillRect(tx, ty + 4, tw, 1);
+    // Emerald base
+    ctx.fillStyle = '#22a866';
+    ctx.fillRect(tx, ty + 1, tw, 3);
+    // Bright mint-emerald pixel highlight
+    ctx.fillStyle = '#58e39a';
+    ctx.fillRect(tx, ty, tw - 1, 2);
+    // Small hanging moss pixel
+    if (tw >= 6) {
+      ctx.fillStyle = '#187d4f';
+      ctx.fillRect(tx + 2, ty + 4, 2, 2);
+    }
   }
 }
 
@@ -240,82 +340,140 @@ function drawGoal(ctx: Ctx): void {
 
 function drawNpc(ctx: Ctx): void {
   ctx.clearRect(0, 0, 32, 32);
-  // antenna
-  ctx.strokeStyle = '#9fb4cc';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(16, 7);
-  ctx.lineTo(16, 3);
-  ctx.stroke();
-  circle(ctx, 16, 3, 2);
-  ctx.fillStyle = '#ffd166';
-  ctx.fill();
-  // body
-  ctx.fillStyle = '#5aa9f2';
-  rounded(ctx, 7, 7, 18, 20, 7);
-  ctx.fill();
-  ctx.fillStyle = '#8ac6ff';
-  rounded(ctx, 9, 8, 14, 8, 5);
-  ctx.fill();
-  // visor
-  ctx.fillStyle = '#122030';
-  rounded(ctx, 9, 14, 14, 7, 3);
-  ctx.fill();
-  ctx.fillStyle = '#7ef2d0';
-  circle(ctx, 13, 17, 1.6);
-  ctx.fill();
-  circle(ctx, 19, 17, 1.6);
-  ctx.fill();
-  // feet
-  ctx.fillStyle = '#2f5f8f';
-  rounded(ctx, 8, 26, 6, 4, 2);
-  ctx.fill();
-  rounded(ctx, 18, 26, 6, 4, 2);
-  ctx.fill();
+  const ink = '#18122b';
+  const shell = '#f4f9ff';
+  const shellShade = '#b9d4f2';
+  const coral = '#e84a7f';
+  const visor = '#1b1738';
+  const eyeGlow = '#4ef2b8';
+  const gold = '#ffd84d';
+
+  // Antenna stem & glowing golden orb with 1px outline
+  ctx.fillStyle = ink;
+  ctx.fillRect(15, 4, 2, 4);
+  ctx.fillRect(13, 1, 6, 4);
+  ctx.fillStyle = gold;
+  ctx.fillRect(14, 2, 4, 2);
+
+  // Main body outline (1px crisp pixel border)
+  ctx.fillStyle = ink;
+  ctx.fillRect(7, 7, 18, 20);
+  ctx.fillRect(6, 9, 20, 16);
+
+  // Bright ivory-white chassis (high contrast against blue sky & purple bricks)
+  ctx.fillStyle = shell;
+  ctx.fillRect(8, 8, 16, 18);
+  ctx.fillRect(7, 10, 18, 14);
+  // Cool lower shading
+  ctx.fillStyle = shellShade;
+  ctx.fillRect(8, 21, 16, 5);
+  ctx.fillRect(21, 10, 4, 14);
+
+  // Coral-pink accent belt
+  ctx.fillStyle = coral;
+  ctx.fillRect(8, 21, 16, 3);
+  ctx.fillStyle = '#ff8bb3';
+  ctx.fillRect(9, 21, 10, 1);
+
+  // Dark arcade visor + glowing mint eyes
+  ctx.fillStyle = visor;
+  ctx.fillRect(9, 11, 14, 8);
+  ctx.fillStyle = eyeGlow;
+  ctx.fillRect(11, 14, 3, 3);
+  ctx.fillRect(18, 14, 3, 3);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(11, 14, 1, 1);
+  ctx.fillRect(18, 14, 1, 1);
+
+  // Feet with 1px dark outline
+  ctx.fillStyle = ink;
+  ctx.fillRect(8, 26, 6, 4);
+  ctx.fillRect(18, 26, 6, 4);
+  ctx.fillStyle = coral;
+  ctx.fillRect(9, 27, 4, 2);
+  ctx.fillRect(19, 27, 4, 2);
 }
 
 function drawWalker(ctx: Ctx): void {
   // two 32×32 frames side by side
   ctx.clearRect(0, 0, 64, 32);
+  const ink = '#18122b';
+  const body = '#e83b6f';
+  const bodyLight = '#ff7da8';
+  const bodyDark = '#9e1d4a';
+  const spike = '#ffd84d';
+  const boot = '#29204a';
+
   const frame = (ox: number, squash: number, footShift: number) => {
-    const h = 18 + squash;
-    const top = 30 - h;
-    ctx.fillStyle = '#8f5cf7';
-    rounded(ctx, ox + 6, top, 20, h, 8);
-    ctx.fill();
-    ctx.fillStyle = '#b58bff';
-    rounded(ctx, ox + 8, top + 2, 16, 7, 5);
-    ctx.fill();
+    const top = 11 + squash;
+    const h = 16 - squash;
 
-    // eyes
+    // Top golden crest spikes (crisp 1px outline)
+    ctx.fillStyle = ink;
+    ctx.fillRect(ox + 11, top - 3, 4, 4);
+    ctx.fillRect(ox + 17, top - 3, 4, 4);
+    ctx.fillStyle = spike;
+    ctx.fillRect(ox + 12, top - 2, 2, 3);
+    ctx.fillRect(ox + 18, top - 2, 2, 3);
+
+    // Body 1px dark outline
+    ctx.fillStyle = ink;
+    ctx.fillRect(ox + 6, top, 20, h);
+    ctx.fillRect(ox + 5, top + 2, 22, h - 3);
+
+    // Vibrant coral-crimson fill (pops against purple bricks & blue sky)
+    ctx.fillStyle = body;
+    ctx.fillRect(ox + 7, top + 1, 18, h - 2);
+    ctx.fillRect(ox + 6, top + 3, 20, h - 5);
+
+    // Top highlight & bottom shadow
+    ctx.fillStyle = bodyLight;
+    ctx.fillRect(ox + 8, top + 2, 14, 3);
+    ctx.fillStyle = bodyDark;
+    ctx.fillRect(ox + 7, top + h - 4, 18, 3);
+
+    // Fierce high-contrast eyes
+    ctx.fillStyle = ink;
+    ctx.fillRect(ox + 9, top + 5, 5, 6);
+    ctx.fillRect(ox + 18, top + 5, 5, 6);
     ctx.fillStyle = '#ffffff';
-    circle(ctx, ox + 12, top + 8, 3);
-    ctx.fill();
-    circle(ctx, ox + 20, top + 8, 3);
-    ctx.fill();
-    ctx.fillStyle = '#241a12';
-    circle(ctx, ox + 12.8, top + 8.4, 1.4);
-    ctx.fill();
-    circle(ctx, ox + 20.8, top + 8.4, 1.4);
-    ctx.fill();
+    ctx.fillRect(ox + 10, top + 6, 3, 4);
+    ctx.fillRect(ox + 19, top + 6, 3, 4);
+    ctx.fillStyle = ink;
+    ctx.fillRect(ox + 11, top + 7, 2, 2);
+    ctx.fillRect(ox + 20, top + 7, 2, 2);
+    // Angry brow pixels
+    ctx.fillStyle = ink;
+    ctx.fillRect(ox + 10, top + 5, 4, 1);
+    ctx.fillRect(ox + 18, top + 5, 4, 1);
 
-    // feet
-    ctx.fillStyle = '#4a2f99';
-    rounded(ctx, ox + 7 + footShift, 27, 7, 4, 2);
-    ctx.fill();
-    rounded(ctx, ox + 18 - footShift, 27, 7, 4, 2);
-    ctx.fill();
+    // Alternating boots with 1px outline
+    const f1 = ox + 7 + footShift;
+    const f2 = ox + 18 - footShift;
+    ctx.fillStyle = ink;
+    ctx.fillRect(f1, 26, 7, 5);
+    ctx.fillRect(f2, 26, 7, 5);
+    ctx.fillStyle = boot;
+    ctx.fillRect(f1 + 1, 27, 5, 3);
+    ctx.fillRect(f2 + 1, 27, 5, 3);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(f1 + 1, 29, 5, 1);
+    ctx.fillRect(f2 + 1, 29, 5, 1);
   };
+
   frame(0, 0, 1);
   frame(32, 2, -1);
 }
 
 function drawHero(ctx: Ctx): void {
-  const ink = '#241a12';
-  const body = '#f7a83c';
-  const bodyDark = '#d9842a';
-  const scarf = '#ef476f';
-  const shoe = '#2c2f3a';
+  const ink = '#18122b';
+  const body = '#ffad33';
+  const bodyLight = '#ffe08a';
+  const bodyDark = '#d97218';
+  const scarf = '#ff3d77';
+  const scarfDark = '#bd1e50';
+  const shoe = '#ffffff';
+  const shoeSole = '#2b244d';
 
   const drawFrame = (index: number) => {
     const ox = index * HERO_FRAME_SIZE;
@@ -330,13 +488,13 @@ function drawHero(ctx: Ctx): void {
     let footA = 26;
     let footB = 26;
     let offA = -6;
-    let offB = 2;
+    let offB = 1;
 
     if (isRun) {
       const swing = [0, 2, 0, -2][phase] ?? 0;
       const lift = [0, 1, 0, 1][phase] ?? 0;
       offA = -6 + swing;
-      offB = 2 - swing;
+      offB = 1 - swing;
       footA = 26 - lift;
       footB = 26 - (1 - lift);
     } else if (index === 5) {
@@ -347,79 +505,100 @@ function drawHero(ctx: Ctx): void {
       offB = 1;
     } else if (index === 6) {
       // fall: feet spread
-      offA = -8;
-      offB = 4;
+      offA = -7;
+      offB = 2;
     } else if (hurt) {
       footA = 25;
       footB = 25;
-      offA = -8;
-      offB = 4;
+      offA = -7;
+      offB = 2;
     }
 
-    // shoes
-    ctx.fillStyle = shoe;
-    rounded(ctx, ox + 16 + offA, footA, 6, 4, 2);
-    ctx.fill();
-    rounded(ctx, ox + 16 + offB, footB, 6, 4, 2);
-    ctx.fill();
+    // Crisp pixel sneakers with 1px dark outline
+    const drawShoe = (sx: number, sy: number) => {
+      ctx.fillStyle = ink;
+      ctx.fillRect(sx, sy, 7, 5);
+      ctx.fillStyle = shoe;
+      ctx.fillRect(sx + 1, sy + 1, 5, 2);
+      ctx.fillStyle = shoeSole;
+      ctx.fillRect(sx + 1, sy + 3, 5, 1);
+    };
+    drawShoe(ox + 16 + offA, footA);
+    drawShoe(ox + 16 + offB, footB);
 
-    // body
-    ctx.fillStyle = body;
-    rounded(ctx, ox + 8, 7 + bob, 16, 20, 7);
-    ctx.fill();
-    ctx.fillStyle = bodyDark;
-    rounded(ctx, ox + 8, 21 + bob, 16, 6, 5);
-    ctx.fill();
-
-    // scarf
+    // Fluttering scarf tail behind body
+    const tailY = index === 5 ? 19 + bob : index === 6 ? 14 + bob : 17 + bob;
+    const tailW = isRun ? 7 : 5;
+    ctx.fillStyle = ink;
+    ctx.fillRect(ox + 22, tailY - 1, tailW + 2, 5);
     ctx.fillStyle = scarf;
-    rounded(ctx, ox + 8, 16 + bob, 16, 4, 2);
-    ctx.fill();
-    ctx.fillRect(ox + 21, 18 + bob, 5, 3);
+    ctx.fillRect(ox + 23, tailY, tailW, 3);
+    ctx.fillStyle = scarfDark;
+    ctx.fillRect(ox + 23, tailY + 2, tailW, 1);
 
-    // eyes
-    ctx.fillStyle = '#ffffff';
-    circle(ctx, ox + 13, 12.5 + bob, 2.9);
-    ctx.fill();
-    circle(ctx, ox + 20, 12.5 + bob, 2.9);
-    ctx.fill();
+    // Body 1px dark outline
+    ctx.fillStyle = ink;
+    ctx.fillRect(ox + 8, 5 + bob, 16, 22);
+    ctx.fillRect(ox + 7, 7 + bob, 18, 18);
 
+    // High-contrast golden-amber hero fill
+    ctx.fillStyle = body;
+    ctx.fillRect(ox + 9, 6 + bob, 14, 20);
+    ctx.fillRect(ox + 8, 8 + bob, 16, 16);
+
+    // Top sunny highlight & bottom shade
+    ctx.fillStyle = bodyLight;
+    ctx.fillRect(ox + 10, 7 + bob, 11, 3);
+    ctx.fillStyle = bodyDark;
+    ctx.fillRect(ox + 9, 21 + bob, 14, 5);
+
+    // Magenta-coral scarf wrap with crisp 1px border
+    ctx.fillStyle = ink;
+    ctx.fillRect(ox + 7, 16 + bob, 18, 5);
+    ctx.fillStyle = scarf;
+    ctx.fillRect(ox + 8, 17 + bob, 16, 3);
+    ctx.fillStyle = '#ff85a8';
+    ctx.fillRect(ox + 9, 17 + bob, 12, 1);
+
+    // Eyes
     if (hurt) {
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 1.4;
-      [13, 20].forEach((x) => {
-        ctx.beginPath();
-        ctx.moveTo(ox + x - 1.6, 11 + bob);
-        ctx.lineTo(ox + x + 1.6, 14.2 + bob);
-        ctx.moveTo(ox + x + 1.6, 11 + bob);
-        ctx.lineTo(ox + x - 1.6, 14.2 + bob);
-        ctx.stroke();
-      });
+      ctx.fillStyle = ink;
+      for (const ex of [12, 19]) {
+        ctx.fillRect(ox + ex, 10 + bob, 1, 1);
+        ctx.fillRect(ox + ex + 2, 10 + bob, 1, 1);
+        ctx.fillRect(ox + ex + 1, 11 + bob, 1, 1);
+        ctx.fillRect(ox + ex, 12 + bob, 1, 1);
+        ctx.fillRect(ox + ex + 2, 12 + bob, 1, 1);
+      }
     } else {
       ctx.fillStyle = ink;
-      circle(ctx, ox + 14, 13.2 + bob, 1.3);
-      ctx.fill();
-      circle(ctx, ox + 21, 13.2 + bob, 1.3);
-      ctx.fill();
+      ctx.fillRect(ox + 11, 10 + bob, 4, 5);
+      ctx.fillRect(ox + 18, 10 + bob, 4, 5);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(ox + 12, 11 + bob, 2, 3);
+      ctx.fillRect(ox + 19, 11 + bob, 2, 3);
+      ctx.fillStyle = ink;
+      ctx.fillRect(ox + 13, 12 + bob, 1, 2);
+      ctx.fillRect(ox + 20, 12 + bob, 1, 2);
     }
 
-    // arms
-    ctx.fillStyle = body;
+    // Arms with 1px dark outline
+    const drawArm = (ax: number, ay: number, ah: number) => {
+      ctx.fillStyle = ink;
+      ctx.fillRect(ax, ay, 4, ah);
+      ctx.fillStyle = body;
+      ctx.fillRect(ax + 1, ay + 1, 2, ah - 2);
+      ctx.fillStyle = bodyLight;
+      ctx.fillRect(ax + 1, ay + 1, 2, 1);
+    };
     if (index === 5) {
-      rounded(ctx, ox + 5, 10 + bob, 4, 8, 2);
-      ctx.fill();
+      drawArm(ox + 5, 9 + bob, 8);
+      drawArm(ox + 23, 9 + bob, 8);
     } else {
-      rounded(ctx, ox + 5, 15 + bob, 4, 7, 2);
-      ctx.fill();
-      rounded(ctx, ox + 23, 15 + bob, 4, 7, 2);
-      ctx.fill();
+      const armShift = isRun && phase % 2 === 1 ? 1 : 0;
+      drawArm(ox + 5, 15 + bob + armShift, 7);
+      drawArm(ox + 23, 15 + bob - armShift, 7);
     }
-
-    // outline
-    ctx.strokeStyle = 'rgba(36, 26, 18, 0.55)';
-    ctx.lineWidth = 1;
-    rounded(ctx, ox + 8, 7 + bob, 16, 20, 7);
-    ctx.stroke();
 
     ctx.restore();
   };
@@ -432,6 +611,8 @@ function drawHero(ctx: Ctx): void {
 export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.tileDirt, 32, 32, drawDirt);
   makeCanvas(scene, TEX.tileGrass, 32, 32, drawGrassTop);
+  makeCanvas(scene, TEX.tileStreetBrick, 32, 32, drawStreetBrick);
+  makeCanvas(scene, TEX.tileStreetTop, 32, 32, drawStreetTop);
   makeCanvas(scene, TEX.tileOneway, 32, 32, drawOneway);
   makeCanvas(scene, TEX.spike, 32, 32, drawSpike);
   makeCanvas(scene, TEX.spring, 32, 32, drawSpring);
