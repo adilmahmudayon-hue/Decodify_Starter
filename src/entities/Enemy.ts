@@ -41,6 +41,11 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
     return true;
   }
 
+  /** Optional hook called when this enemy collides with / damages the player. */
+  onHitPlayer(): void {
+    // Subclasses (like ReefShark) can override for bite/attack feedback.
+  }
+
   /** Stomped: flatten, fade, then remove. */
   kill(): void {
     if (!this.alive) return;

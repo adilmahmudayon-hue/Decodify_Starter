@@ -315,7 +315,9 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    this.hurtPlayer(enemy.x);
+    if (this.hurtPlayer(enemy.x)) {
+      enemy.onHitPlayer();
+    }
   }
 
   /** Shared damage handler for enemies and sweeping hazards (respects invulnerability). */
@@ -336,18 +338,19 @@ export class GameScene extends Phaser.Scene {
   }
 
   private async requestDynamicNpcDialogue(): Promise<void> {
+    const expectedLevelId = this.levelDef.id;
     const npcs = this.groups.npcs.getChildren() as Npc[];
     await refreshNpcDialogue(
       npcs,
       {
-        levelId: this.levelDef.id,
+        levelId: expectedLevelId,
         levelName: this.levelDef.name,
         theme: this.levelDef.theme ?? 'meadow',
         lives: gameState.lives,
         coins: gameState.coins,
         score: gameState.score,
       },
-      { isStillActive: () => this.sceneAlive },
+      { isStillActive: () => this.sceneAlive && this.levelDef?.id === expectedLevelId },
     );
   }
 

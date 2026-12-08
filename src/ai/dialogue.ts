@@ -21,21 +21,29 @@ export interface DialogueContext {
 export type AskLinesFn = (prompt: string, options?: AskOptions) => Promise<string[] | null>;
 
 const STAGE_SETTING: Record<string, string> = {
-  '1-1': 'bright sunny starter meadow & street approach',
-  '1-2': 'dusk industrial trooper sector with springs and patrol guards',
-  '1-3': 'underwater ocean reef ruins with swimming, sharks, and a giant center octopus',
+  '1-1': 'bright sunny starter street & meadow where rookies learn stomping, 10-coin bonus hearts, and finish lines',
+  '1-2': 'dusk Sector-2 rooftops guarded by armed BlasterTroopers, springs, cliff checkpoints, and moving platforms',
+  '1-3': 'underwater ocean reef ruins with swimming, chasing sharks, and a giant center octopus',
   '1-4': 'synthwave GTA sunset boulevard with open manholes, guard hounds, and Boro Bhai the gangster boss',
+};
+
+const STAGE_NPC_ROLE: Record<string, string> = {
+  '1-1': 'cheerful rookie street mentor giving first-stage tips',
+  '1-2': 'alert Sector-2 rooftop scout warning about BlasterTroopers and cliff checkpoints',
+  '1-3': 'calm deep-sea reef diver guiding the swimmer past sharks and the center octopus',
+  '1-4': 'streetwise sunset lookout warning about manholes, hounds, and Boro Bhai',
 };
 
 export const AI_DIALOGUE_TIMEOUT_MS = 2500;
 
 export function buildNpcDialoguePrompt(ctx: DialogueContext): string {
   const setting = STAGE_SETTING[ctx.levelId] ?? `${ctx.theme} platformer stage`;
+  const role = STAGE_NPC_ROLE[ctx.levelId] ?? 'helpful arcade guide';
   return [
-    `You are ${ctx.npcName}, a witty 16-bit platformer NPC in the game Decodify.`,
-    `Current stage: ${ctx.levelId} "${ctx.levelName}" (${setting}).`,
+    `You are ${ctx.npcName} (${role}), a witty 16-bit platformer NPC in Decodify.`,
+    `Current stage: ${ctx.levelId} "${ctx.levelName}" [theme: ${ctx.theme}] (${setting}).`,
     `Player stats right now: ${ctx.lives} lives, ${ctx.coins} coins, ${ctx.score} score.`,
-    'Write exactly 3 short, punchy in-character dialogue lines (max 60 characters each) reacting to the stage and stats.',
+    `Write exactly 3 short, unique in-character dialogue lines (max 60 characters each) specifically about ${ctx.levelId} "${ctx.levelName}" and the player's stats.`,
     'Output plain text only, one line per line, no numbering or quotes.',
   ].join('\n');
 }

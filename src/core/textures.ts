@@ -275,22 +275,41 @@ function drawRoadTop(ctx: Ctx): void {
 }
 
 function drawManholeRim(ctx: Ctx): void {
-  // Decorative cast-iron manhole lip + hazard curb marking at road pit edges
+  // High-visibility open street manhole: bright steel rim, yellow/black hazard
+  // caution stripes, inner ring/ladder grate markings, and subtle steam wisps.
   ctx.clearRect(0, 0, 32, 32);
-  ctx.fillStyle = '#121420';
-  ctx.fillRect(0, 0, 32, 9);
-  ctx.fillStyle = '#4f566e';
-  ctx.fillRect(1, 1, 30, 6);
-  ctx.fillStyle = '#8e96b3';
-  ctx.fillRect(2, 1, 28, 2);
-  // Subtle yellow/black hazard dashes on manhole rim
+
+  // Outer dark outline + bright metallic steel rim lip
+  ctx.fillStyle = '#0e0f1a';
+  ctx.fillRect(0, 0, 32, 12);
+  ctx.fillStyle = '#e6f0ff';
+  ctx.fillRect(1, 1, 30, 3);
+  ctx.fillStyle = '#9aa8c4';
+  ctx.fillRect(1, 4, 30, 2);
+
+  // High-contrast safety yellow & black hazard caution stripe band
   ctx.fillStyle = '#ffd84d';
-  ctx.fillRect(3, 4, 6, 2);
-  ctx.fillRect(13, 4, 6, 2);
-  ctx.fillRect(23, 4, 6, 2);
-  // Dark shadow under open manhole rim
-  ctx.fillStyle = '#090a12';
-  ctx.fillRect(0, 8, 32, 4);
+  ctx.fillRect(1, 6, 30, 4);
+  ctx.fillStyle = '#141421';
+  ctx.fillRect(4, 6, 5, 4);
+  ctx.fillRect(14, 6, 5, 4);
+  ctx.fillRect(24, 6, 5, 4);
+
+  // Bright inner metallic ring edge & recessed sewer grate/ladder rungs
+  ctx.fillStyle = '#090a14';
+  ctx.fillRect(2, 12, 28, 20);
+  ctx.fillStyle = '#6f7e9e';
+  ctx.fillRect(2, 12, 2, 20);
+  ctx.fillRect(28, 12, 2, 20);
+  // High-contrast steel ladder rungs inside the open manhole
+  ctx.fillStyle = '#c8d6f0';
+  ctx.fillRect(8, 16, 16, 2);
+  ctx.fillRect(8, 24, 16, 2);
+  ctx.fillStyle = '#ffd84d';
+  ctx.fillRect(6, 16, 2, 2);
+  ctx.fillRect(24, 16, 2, 2);
+  ctx.fillRect(6, 24, 2, 2);
+  ctx.fillRect(24, 24, 2, 2);
 }
 
 function drawOneway(ctx: Ctx): void {
@@ -825,12 +844,15 @@ function drawOctopus(ctx: Ctx): void {
 }
 
 function drawHound(ctx: Ctx): void {
-  // 36x26 sleek black guard dog facing left by default
+  // 36x26 high-contrast amber-tan guard hound facing left so it pops cleanly
+  // against Level 4's dark asphalt road.
   ctx.clearRect(0, 0, 36, 26);
-  const ink = '#0d0b1a';
-  const coat = '#242138';
-  const highlight = '#464166';
-  const collar = '#e83b6f';
+  const ink = '#140d26';
+  const coat = '#e88b3c';
+  const highlight = '#ffd080';
+  const shadow = '#a84f18';
+  const belly = '#fff0cc';
+  const collar = '#ff2e63';
 
   // Tail (right)
   ctx.fillStyle = ink;
@@ -838,13 +860,15 @@ function drawHound(ctx: Ctx): void {
   ctx.fillStyle = coat;
   ctx.fillRect(30, 8, 4, 2);
 
-  // Torso
+  // Torso with crisp 1px dark outline
   ctx.fillStyle = ink;
   ctx.fillRect(10, 9, 21, 10);
   ctx.fillStyle = coat;
   ctx.fillRect(11, 10, 19, 8);
   ctx.fillStyle = highlight;
   ctx.fillRect(12, 10, 16, 2);
+  ctx.fillStyle = belly;
+  ctx.fillRect(13, 16, 14, 2);
 
   // Head, snout, and pointed ears
   ctx.fillStyle = ink;
@@ -857,26 +881,32 @@ function drawHound(ctx: Ctx): void {
   ctx.fillRect(12, 4, 2, 3);
   ctx.fillStyle = highlight;
   ctx.fillRect(4, 7, 7, 2);
+  ctx.fillStyle = shadow;
+  ctx.fillRect(3, 13, 5, 2);
 
-  // Fierce amber eye & white fang
-  ctx.fillStyle = '#ffd84d';
-  ctx.fillRect(6, 9, 2, 2);
+  // Bright eye & sharp white fang
   ctx.fillStyle = '#ffffff';
-  ctx.fillRect(4, 14, 2, 1);
+  ctx.fillRect(5, 9, 3, 3);
+  ctx.fillStyle = ink;
+  ctx.fillRect(5, 10, 2, 2);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(4, 14, 2, 2);
 
-  // Red guard collar + gold tag
+  // Vibrant crimson guard collar + gleaming gold tag
   ctx.fillStyle = collar;
   ctx.fillRect(10, 10, 3, 8);
   ctx.fillStyle = '#ffd84d';
-  ctx.fillRect(9, 16, 3, 2);
+  ctx.fillRect(9, 16, 3, 3);
 
-  // Four athletic legs
+  // Four athletic legs with pale paws
   const legs = [11, 16, 23, 27];
   for (const lx of legs) {
     ctx.fillStyle = ink;
     ctx.fillRect(lx, 18, 4, 7);
     ctx.fillStyle = coat;
-    ctx.fillRect(lx + 1, 18, 2, 6);
+    ctx.fillRect(lx + 1, 18, 2, 4);
+    ctx.fillStyle = belly;
+    ctx.fillRect(lx + 1, 22, 2, 2);
   }
 }
 
@@ -1062,14 +1092,16 @@ const HERO_PALETTES: Record<'classic' | 'dusk' | 'diver' | 'street', HeroPalette
     gear: 'diver',
   },
   street: {
-    body: '#2a2442',
-    bodyLight: '#504675',
-    bodyDark: '#171329',
-    scarf: '#ff3d77',
-    scarfDark: '#b31b4b',
-    scarfHi: '#ff8cb0',
-    shoe: '#ffffff',
-    shoeSole: '#ffd84d',
+    // Bright crisp white & electric cyan synthwave street jacket with neon
+    // magenta-coral accents and gold trim — pops cleanly against dark asphalt!
+    body: '#f4f8ff',
+    bodyLight: '#ffffff',
+    bodyDark: '#8ee8ff',
+    scarf: '#ff3877',
+    scarfDark: '#bd164d',
+    scarfHi: '#ff94b8',
+    shoe: '#ffd84d',
+    shoeSole: '#18122b',
     gear: 'shades',
   },
 };

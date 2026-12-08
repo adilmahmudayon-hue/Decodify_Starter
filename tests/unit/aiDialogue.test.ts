@@ -7,6 +7,8 @@ import {
   type DialogueTarget,
 } from '@/ai/dialogue';
 import { bus } from '@/core/EventBus';
+import level11 from '@/levels/world1/1-1.json';
+import level12 from '@/levels/world1/1-2.json';
 
 describe('dynamic AI NPC dialogue with offline fallback', () => {
   beforeEach(() => {
@@ -107,5 +109,45 @@ describe('dynamic AI NPC dialogue with offline fallback', () => {
     const reply = await ask('hello', { timeoutMs: 50 });
     expect(reply).toBeNull();
     expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it('keeps Level 1-1 and Level 1-2 NPC lines and AI prompts completely distinct', () => {
+    const npc11 = (level11.objects as Array<{ type: string; name?: string; lines?: string[] }>).find(
+      (o) => o.type.startsWith('npc.'),
+    );
+    const npc12 = (level12.objects as Array<{ type: string; name?: string; lines?: string[] }>).find(
+      (o) => o.type.startsWith('npc.'),
+    );
+    expect(npc11?.lines?.length).toBeGreaterThan(0);
+    expect(npc12?.lines?.length).toBeGreaterThan(0);
+    expect(npc11?.name).not.toBe(npc12?.name);
+
+    const set11 = new Set(npc11?.lines ?? []);
+    for (const line of npc12?.lines ?? []) {
+      expect(set11.has(line)).toBe(false);
+    }
+
+    const prompt11 = buildNpcDialoguePrompt({
+      levelId: '1-1',
+      levelName: level11.name,
+      theme: level11.theme,
+      lives: 3,
+      coins: 0,
+      score: 0,
+      npcName: npc11?.name ?? 'Guide',
+    });
+    const prompt12 = buildNpcDialoguePrompt({
+      levelId: '1-2',
+      levelName: level12.name,
+      theme: level12.theme,
+      lives: 3,
+      coins: 0,
+      score: 0,
+      npcName: npc12?.name ?? 'Scout',
+    });
+    expect(prompt11).not.toBe(prompt12);
+    expect(prompt11).toContain('1-1');
+    expect(prompt12).toContain('1-2');
+    expect(prompt12).toContain('BlasterTroopers');
   });
 });

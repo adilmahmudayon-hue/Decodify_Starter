@@ -2,7 +2,7 @@
 
 Decodify is a 2D Phaser 3 + TypeScript platformer starter kit for the **Decode December: Online Preliminary Hackathon** (5 hours, top 50 teams qualify for the Onsite Final).
 
-Two levels, three lives, coins, stompable enemies, springs, moving platforms, NPCs with dialogue, a level validator, and a live physics tuning panel already work out of the box. Every feature is either JSON data or a small module you can extend.
+Four playable stages (`1-1` to `1-4`), custom themes (`pixelstreet`, `pixelnight`, `ocean`, `gtasunset`), custom enemies and the 3-hit Dhaka crime boss **"Boro Bhai"**, underwater swimming in Stage `1-3`, cliff checkpoints, 10-coin bonus hearts, pass-through finish-line completion, per-level hero outfits, per-level BGM & meme SFX, live physics tuning (`~`), and optional OpenRouter AI NPC dialogue with offline fallback are all built in. Every feature is either JSON data or a small modular TypeScript file.
 
 ## Prerequisites and quickstart
 
@@ -24,14 +24,17 @@ The game must remain named **Decodify** across the title screen, browser tab (`i
 | Action | Keys |
 | :--- | :--- |
 | Move | `A` / `D` or Left / Right |
-| Jump | `Space`, `W`, `Z`, or Up |
+| Jump / Swim up (Stage 1-3) | `Space`, `W`, `Z`, or Up |
+| Drop through platforms / Swim down | `S` or Down |
+| Quick Dash | `Shift`, `K`, or `X` |
+| Mute / Unmute audio | `M` |
 | Pause | `Esc` or `P` |
-| Restart level | `R` |
+| Restart level (clears checkpoint) | `R` |
 | Unlock all levels (Level Select) | `U` |
 | Tuning panel | `~` (backtick) |
 | Erase saved progress | `R` twice on the title screen |
 
-Touch devices get on-screen controls automatically. The base game ships silent on purpose; adding sound and music is [Challenge 11](docs/CHALLENGES.md#challenge-11--give-it-a-voice).
+Touch devices get on-screen controls automatically. Per-level looping BGM (`1-1` Oggy theme, `1-2` Just Dance Macarena, `1-3` Baby Shark, `1-4` San Andreas theme) and event SFX (`fahh` cliff fall, `dhakka` hit/hazard clash, `bruh` enemy stomp, `mara gele` game over, `win` stage clear) play safely after the first user gesture and degrade silently if audio files are absent (`M` persists mute state in `localStorage`).
 
 ## Hackathon rules and judging
 
@@ -54,12 +57,18 @@ A strong non-AI game competes at full 100% weight. If you add AI, the game must 
 
 ## What is in the box
 
-- **1-1 "First Steps"** and **1-2 "The Toolkit"**, plus `_template.json` for new levels.
-- **Procedural canvas art** in `src/core/textures.ts`, plus ready-to-load PNG examples in `public/assets/`.
+- **Four playable stages (`1-1` to `1-4`) & themes:**
+  - **1-1 "First Steps"** (`meadow` sky & field, rookie NPC `Guide`),
+  - **1-2 "The Toolkit"** (`dusk` Sector-2 rooftops, `Scout` NPC, `BlasterTrooper` patrols),
+  - **1-3 "Coral Reef"** (`ocean` sunken ruins with sunbeams & bubbles, `Marina` NPC, smooth 2D **underwater swimming** instead of walking),
+  - **1-4 "Sunset Showdown"** (`gtasunset` synthwave sunset skyline, palm trees, helicopter, sports car, dark asphalt street & high-visibility **manholes**, `Vex` NPC, 3 spaced `GuardHound`s, and the final boss fight), plus `'pixelstreet'` (Title/Menu backdrop) and `'pixelnight'` themes.
+- **Custom enemies & Bangla boss:** `BlasterTrooper` (`enemy.trooper`, aggro speed-up + visor flash), `ReefShark` (`enemy.shark`, 2D water steering chase + bite feedback), `StaticOctopus` (`enemy.octopus`, anchored at exact center of `1-3` with 4 tall shifting attack tentacles), `GuardHound` (`enemy.hound`, high-contrast amber guard dogs that pounce), and **"Boro Bhai"** (`enemy.boss` `GangBoss`, taller 44×56 Dhaka crime boss in cream panjabi, gold chain, sunglasses, and checkered lungi — 3-stomp HP fight with knockback, ledge safety, and `boss:defeated` event).
+- **Gameplay mechanics, UI & polish:** cliff `Checkpoint` beacons (`checkpoint`) that respawn you at the start of the cliff you reached, **10-coin threshold** granting `+1` bonus heart on the next level (capped safely at `5`), **pass-through finish-line flag** completion (crossing `goal.x` clears the stage smoothly), smooth camera fade transitions, **per-level hero outfits** (classic, tactical visor, scuba diver, high-contrast synthwave street), clean **Title / How to Play / Settings** menus, full-bleed responsive viewport (`Phaser.Scale.EXPAND`), quick dash (`Shift`/`K`/`X`) with HUD recharge bar, landing/dash particles, and camera shake.
+- **Procedural canvas art & audio credits:** all tiles, parallax backgrounds, hero outfits, enemies, boss, checkpoints, and flags are 100% original procedural HTML5 Canvas art in `src/core/textures.ts` and `src/core/background.ts`; optional per-level BGM and meme SFX live in `public/audio/` (streamed/guarded via `src/core/sfx.ts` so the build runs cleanly even if audio files are removed).
 - **Live tuning panel** (`~`) to adjust gravity, jump height, and acceleration during play.
-- **Level validator** (`npm run validate`) checking ragged maps, unknown legend characters, spawns inside walls, and missing goals.
-- **Unit and E2E tests** via Vitest and Playwright (`tests/`).
-- **Optional AI seam** in `src/ai/client.ts` (`ask`, `askJson`, `askLines`, `25 s` timeout) wired through Vite's `/llm` dev proxy for FreeLLMAPI or any OpenAI-compatible `/v1` endpoint. Read [docs/AI.md](docs/AI.md) before using it.
+- **Level validator** (`npm run validate`) checking ragged maps, unknown legend characters, spawns inside walls, and missing goals across all 4 levels.
+- **Unit and E2E tests** via Vitest (44 unit tests across 8 suites covering math, registry, saves, level validation, enemies/boss, checkpoints, bonus hearts/finish line, and AI dialogue fallback) and Playwright (`tests/`).
+- **Optional AI Bonus Track (OpenRouter + Mandatory Offline Fallback):** `src/ai/client.ts` and `src/ai/dialogue.ts` fire non-blocking, stage- and stats-aware NPC dialogue requests through Vite's server-side `/llm/v1` OpenRouter proxy (`vite.config.ts`, reading `LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL` from gitignored `.env.local`). Enforces a `2.5s` timeout and `try/catch` so offline/missing keys seamlessly preserve authored JSON lines and display `AI: Live` vs `AI: Offline Fallback` in the HUD.
 
 ## Project map
 
@@ -67,13 +76,13 @@ A strong non-AI game competes at full 100% weight. If you add AI, the game must 
 src/
   main.ts                 Phaser config + scene list
   types.ts                shared, Phaser-free data types
-  ai/client.ts            optional OpenAI-compatible client (unused by default)
-  config/                 game size, depth, physics tuning, themes
-  core/                   event bus, entity registry, procedural art, animations
-  content/                hero spec + custom entity registrations
+  ai/                     client.ts (OpenRouter/OpenAI client) + dialogue.ts (non-blocking NPC dialogue + fallback)
+  config/                 game size, depth, physics tuning, themes (pixelstreet, pixelnight, ocean, gtasunset)
+  core/                   event bus, entity registry, procedural art, animations, backgrounds, sfx.ts
+  content/                hero spec + custom entity registrations (checkpoint, trooper, shark, octopus, hound, boss)
   data/legend.ts          map character -> tile kind rules
-  entities/               Player, Enemy, Walker, Coin, Npc, Goal, MovingPlatform
-  levels/                 worlds.ts + world1/*.json
+  entities/               Player, Enemy, Walker, Trooper, Shark, Octopus, Hound, Boss, Coin, Checkpoint, Npc, Goal, MovingPlatform
+  levels/                 worlds.ts + world1/1-1.json .. 1-4.json
   scenes/                 Boot, Title, LevelSelect, Game, HUD, Pause, Result
   systems/                input, save, run state, level builder
   ui/                     Button, TuningPanel, TouchControls
@@ -119,7 +128,9 @@ Run `npm run check` before submitting. It verifies that the `Decodify` name is i
 
 ## Deploying (optional)
 
-`vite.config.ts` sets `base: './'`, so `dist/` works on Vercel, Netlify, or GitHub Pages. Never commit `.env.local` or put real provider keys in `VITE_` variables.
+**Live Deployment:** https://decodify-starter-lilac.vercel.app/
+
+`vite.config.ts` sets `base: './'`, so `dist/` works on Vercel, Netlify, or GitHub Pages (use Node 22.x on Vercel). Never commit `.env.local` or put real provider keys in `VITE_` variables.
 
 ## Note for organizers and judges
 

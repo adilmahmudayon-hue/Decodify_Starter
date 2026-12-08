@@ -38,11 +38,11 @@
       "type": "npc.keeper",
       "x": 5,
       "y": 14,
-      "name": "Keeper",
+      "name": "Scout",
       "lines": [
-        "Welcome to the workshop!",
-        "Open src/content/index.ts to add your own rules.",
-        "The spring over there is very proud of itself."
+        "Sector 2 alert: armed BlasterTroopers speed up when they spot you!",
+        "Hit every cliff checkpoint so a bad rooftop jump never sends you back.",
+        "Stay sharp on the high ledges and ride the moving platform over the drop."
       ]
     },
     {
